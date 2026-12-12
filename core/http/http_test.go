@@ -78,7 +78,7 @@ func TestAgentReadableRoutes(t *testing.T) {
 	for path, want := range map[string]string{
 		"/":                           "room:create",
 		"/index.md":                   "# extroverted",
-		"/r/abcdefghijklmnopqrstu.md": "join this room for me http://localhost:8080/r/abcdefghijklmnopqrstu",
+		"/r/abcdefghijklmnopqrstu.md": "join this room by curling http://localhost:8080/r/abcdefghijklmnopqrstu",
 	} {
 		recorder := get(t, app, path)
 		require.Equal(t, nethttp.StatusOK, recorder.Code, path)

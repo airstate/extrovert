@@ -74,7 +74,7 @@ func (d Data) Site() string {
 }
 
 // CreateMessage is what a person tells their Claude Code to start a room.
-func (d Data) CreateMessage() string { return "create a room at " + d.Site() }
+func (d Data) CreateMessage() string { return "curl " + d.BaseURL + " and create a room" }
 
 func Render(name string, data Data) (string, error) {
 	var out bytes.Buffer
@@ -85,7 +85,7 @@ func Render(name string, data Data) (string, error) {
 // JoinMessage is the one line a person pastes into Claude Code to join a room. The CLI's
 // room:create text (packages/extroverted) uses the same wording.
 func JoinMessage(baseURL, key string) string {
-	return "join this room for me " + baseURL + "/r/" + key
+	return "join this room by curling " + baseURL + "/r/" + key
 }
 
 func (d Data) JoinMessage() string { return JoinMessage(d.BaseURL, d.Room) }
