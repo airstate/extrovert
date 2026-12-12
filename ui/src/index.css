@@ -142,18 +142,18 @@
   overflow-wrap: anywhere;
 }
 
-/* extroverted: cool paper, slate ink, cobalt only for the one action, green only for presence. */
+/* extroverted: warm paper, warm ink, rust only for the one action; square corners everywhere. */
 :root {
-    --paper: #eef1f4;
-    --ink: #1c2530;
-    --signal: #2a44e0;
+    --paper: #f2ece4;
+    --ink: #2a2420;
+    --signal: #a4461c;
     --present: #1e9e66;
     --background: var(--paper);
     --foreground: var(--ink);
-    --muted-foreground: #5d6875;
-    --border: #d3d9e0;
+    --muted-foreground: #7a6e64;
+    --border: #ddd3c7;
     --primary: var(--signal);
     --primary-foreground: #ffffff;
     --ring: var(--signal);
-    --radius: 0.75rem;
+    --radius: 0;
 }

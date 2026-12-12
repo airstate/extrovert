@@ -66,13 +66,13 @@ export function CopyLine({ text }: { text: string }) {
     setTimeout(() => setCopied(false), 2000)
   }
   return (
-    <div className="mt-10 overflow-hidden rounded-2xl bg-ink text-paper">
+    <div className="mt-10 overflow-hidden bg-ink text-paper">
       <p className="px-6 pt-6 pb-5 font-mono text-[15px] leading-7 break-words sm:px-7 sm:pt-7">{text}</p>
       <div className="flex justify-end px-4 pb-4">
         <button
           type="button"
           onClick={copy}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-signal px-4 text-sm font-medium text-white transition-colors hover:bg-[#2238c4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+          className="inline-flex h-10 items-center gap-2 bg-signal px-4 text-sm font-medium text-white transition-colors hover:bg-[#8a3a17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
         >
           {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
           {copied ? 'Copied' : 'Copy'}
