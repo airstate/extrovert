@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Route, Switch } from 'wouter'
 
+import { HomePage } from '@/components/home-page'
 import { RoomPage } from '@/components/room-page'
 import { ServerContent } from '@/components/server-content'
 import { config } from '@/config'
@@ -12,6 +13,9 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <Switch>
         <Route path="/r/:key">{(params) => <RoomPage roomKey={params.key} />}</Route>
+        <Route path="/">
+          <HomePage />
+        </Route>
         <Route>
           <ServerContent />
         </Route>

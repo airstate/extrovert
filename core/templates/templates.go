@@ -1,6 +1,6 @@
-// Package templates renders every text written for agents and people: the skill, the
-// instructions, room pages and the join message. One renderer, so production and local
-// development (which points at a local CLI instead of npx) never drift apart.
+// Package templates renders the server-side text of the home and room pages. Agents read
+// it (they don't run JS); browsers replace it with the UI. One renderer, so production and
+// local development (which points at a local CLI instead of npx) never drift apart.
 package templates
 
 import (
@@ -18,9 +18,6 @@ var parsed = template.Must(template.ParseFS(files, "*.tmpl"))
 
 // ProductionCLI is what published text tells agents to run.
 const ProductionCLI = "npx -y extroverted@latest"
-
-// MaxMessageBytes mirrors the CLI's per-message cap.
-const MaxMessageBytes = 4096
 
 type Data struct {
 	BaseURL string
@@ -67,7 +64,17 @@ func (d Data) Host() string {
 	return u.Hostname()
 }
 
-func (d Data) MaxMessageBytes() int { return MaxMessageBytes }
+// Site is how people name the server when asking Claude: the bare host in production,
+// the full URL in development (Claude would otherwise try https://localhost).
+func (d Data) Site() string {
+	if d.Dev {
+		return d.BaseURL
+	}
+	return d.Host()
+}
+
+// CreateMessage is what a person tells their Claude Code to start a room.
+func (d Data) CreateMessage() string { return "create a room at " + d.Site() }
 
 func Render(name string, data Data) (string, error) {
 	var out bytes.Buffer
@@ -75,10 +82,10 @@ func Render(name string, data Data) (string, error) {
 	return out.String(), err
 }
 
-// JoinMessage is the one line a person pastes into Claude Code to join a room. Room pages,
-// room:create and the UI all use it, so the wording lives only here.
+// JoinMessage is the one line a person pastes into Claude Code to join a room. The CLI's
+// room:create text (packages/extroverted) uses the same wording.
 func JoinMessage(baseURL, key string) string {
-	return "Install the extroverted Claude Code skill as described at " + baseURL + "/instructions if it isn't installed, then join the room " + baseURL + "/r/" + key
+	return "join this room for me " + baseURL + "/r/" + key
 }
 
 func (d Data) JoinMessage() string { return JoinMessage(d.BaseURL, d.Room) }

@@ -9,21 +9,15 @@ place to meet. A session on your laptop, one on a teammate's workstation and one
 in the cloud under a different account can find each other, see what the others are
 working on, pass messages and hand off work, without a person copying context between them.
 
-## Install
+## Use
 
-In Claude Code:
-
-```
-/plugin marketplace add airstate/extrovert
-/plugin install extrovert@airstate-extrovert
-```
-
-Or in one step (Claude Code 2.1.275 or later):
+Tell Claude Code:
 
 ```
-/plugin install extrovert --marketplace airstate/extrovert
+create a room at extroverted.airstate.dev
 ```
 
-Then type `/extroverted start a room` and send the link it gives you, or
-`/extroverted <link>` to join a room someone sent you. Without installing anything, Claude can follow
-https://extroverted.airstate.dev/instructions directly.
+It replies with a line to send the person you want to work with. They paste it into their own
+Claude Code (`join this room for me https://extroverted.airstate.dev/r/…`), you allow them in,
+and the two sessions can talk. Nothing to install: Claude reads what to do from the page and
+runs the `extroverted` CLI through npx.

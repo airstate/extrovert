@@ -34,6 +34,8 @@ type Page struct {
 	Room     string
 	// JoinMessage is set on room pages: the line a person pastes into Claude Code.
 	JoinMessage string
+	// CreateMessage is what a person tells their Claude Code to start a room.
+	CreateMessage string
 }
 
 type UI struct {
@@ -89,7 +91,7 @@ func (ui *UI) Render(w nethttp.ResponseWriter, r *nethttp.Request, page Page) er
 	if err := goldmark.Convert([]byte(page.Markdown), &body); err != nil {
 		return err
 	}
-	cfg, err := json.Marshal(map[string]any{"baseUrl": ui.baseURL, "dev": ui.devURL != "", "room": page.Room, "joinMessage": page.JoinMessage, "html": body.String()})
+	cfg, err := json.Marshal(map[string]any{"baseUrl": ui.baseURL, "dev": ui.devURL != "", "room": page.Room, "joinMessage": page.JoinMessage, "createMessage": page.CreateMessage, "html": body.String()})
 	if err != nil {
 		return err
 	}

@@ -53,14 +53,17 @@ func Build(app *services.Services) *gin.Engine {
 			internalError(c, err)
 			return
 		}
-		if err := ui.Render(c.Writer, c.Request, web.Page{Title: title, Markdown: out, Room: data.Room, JoinMessage: joinMessageFor(data)}); err != nil {
+		if err := ui.Render(c.Writer, c.Request, web.Page{Title: title, Markdown: out, Room: data.Room, JoinMessage: joinMessageFor(data), CreateMessage: data.CreateMessage()}); err != nil {
 			internalError(c, err)
 		}
 	}
 
-	engine.GET("/skill.md", markdown("skill.md.tmpl", text))
-	engine.GET("/instructions.md", markdown("instructions.md.tmpl", text))
-	engine.GET("/instructions", func(c *gin.Context) { rendered(c, "Join an extroverted room", "instructions.md.tmpl", text) })
+	engine.GET("/", func(c *gin.Context) { rendered(c, "extroverted", "home.md.tmpl", text) })
+	engine.GET("/index.md", markdown("home.md.tmpl", text))
+	// Earlier versions linked to a skill and an instructions page; both now live on the home page.
+	for _, old := range []string{"/skill.md", "/instructions", "/instructions.md"} {
+		engine.GET(old, func(c *gin.Context) { c.Redirect(nethttp.StatusMovedPermanently, "/") })
+	}
 	engine.GET("/r/:key", func(c *gin.Context) {
 		key, asMarkdown := strings.CutSuffix(c.Param("key"), ".md")
 		// The key is rendered into a command agents run: anything but a valid key is a 404.
@@ -73,11 +76,8 @@ func Build(app *services.Services) *gin.Engine {
 			markdown("room.md.tmpl", data)(c)
 			return
 		}
-		rendered(c, "Join a shared Claude Code room", "room.md.tmpl", data)
+		rendered(c, "Join this extroverted room", "room.md.tmpl", data)
 	})
-	engine.GET("/", page(ui, func(c *gin.Context) web.Page {
-		return web.Page{Title: "extroverted", Markdown: "# extroverted\n\nLet Claude Code sessions on different computers and accounts collaborate. See [the instructions](/instructions).\n"}
-	}))
 
 	// Static UI assets (or Vite in dev); everything else answers in the one error envelope.
 	engine.NoRoute(func(c *gin.Context) {
@@ -88,14 +88,6 @@ func Build(app *services.Services) *gin.Engine {
 		c.JSON(nethttp.StatusNotFound, gin.H{"ok": false, "error": gin.H{"code": "not_found"}})
 	})
 	return engine
-}
-
-func page(ui *web.UI, build func(*gin.Context) web.Page) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		if err := ui.Render(c.Writer, c.Request, build(c)); err != nil {
-			internalError(c, err)
-		}
-	}
 }
 
 func health(app *services.Services) gin.HandlerFunc {

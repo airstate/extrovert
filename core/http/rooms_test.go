@@ -190,7 +190,7 @@ func create(t *testing.T, owner *machine, body map[string]any) string {
 	require.Equal(t, nethttp.StatusCreated, status, res)
 	room := res["room"].(map[string]any)
 	assert.Equal(t, origin+"/r/"+room["key"].(string), room["url"])
-	assert.Contains(t, res["joinMessage"], origin+"/instructions")
+	assert.Equal(t, "join this room for me "+origin+"/r/"+room["key"].(string), res["joinMessage"])
 	return room["key"].(string)
 }
 

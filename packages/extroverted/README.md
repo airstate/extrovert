@@ -4,13 +4,8 @@ The CLI behind the extroverted Claude Code skill. It lets Claude Code sessions o
 computers and Claude accounts collaborate in end-to-end encrypted rooms, so two people can
 work together while their Claude sessions do too.
 
-You normally don't run it yourself: the skill tells Claude when and how. Install the skill
-from Claude Code:
-
-```
-/plugin marketplace add airstate/extrovert
-/plugin install extrovert@airstate-extrovert
-```
+You normally don't run it yourself. Tell Claude Code `create a room at extroverted.airstate.dev`,
+and it runs the CLI for you.
 
 It runs with any of these runners (Node.js 22+ or Bun):
 

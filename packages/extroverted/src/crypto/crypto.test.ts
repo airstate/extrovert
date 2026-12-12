@@ -291,3 +291,14 @@ describe('vectors', () => {
         expect(actual).toEqual(JSON.parse(readFileSync(file, 'utf8')));
     });
 });
+
+import { colorStrip } from './identity.js';
+
+describe('colour strip', () => {
+    it('is six squares, stable, and differs between ids', () => {
+        const a = colorStrip('kxbswgldfew64piktta2qe5d3p');
+        expect([...a]).toHaveLength(6);
+        expect(colorStrip('kxbswgldfew64piktta2qe5d3p')).toBe(a);
+        expect(colorStrip('hk7djrttv32ypk3fvhvmo2jhe7')).not.toBe(a);
+    });
+});

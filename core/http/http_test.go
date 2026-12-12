@@ -76,17 +76,25 @@ func TestRequestIDIsEchoed(t *testing.T) {
 func TestAgentReadableRoutes(t *testing.T) {
 	app := newApp(t)
 	for path, want := range map[string]string{
-		"/skill.md":                   "name: extroverted",
-		"/instructions.md":            "# Join an extroverted room",
-		"/r/abcdefghijklmnopqrstu.md": "then join the room http://localhost:8080/r/abcdefghijklmnopqrstu",
-		"/r/abcdefghijklmnopqrstu":    "<h1>Join a shared Claude Code room</h1>",
-		"/instructions":               "<h1>Join an extroverted room</h1>",
+		"/":                           "room:create",
+		"/index.md":                   "# extroverted",
+		"/r/abcdefghijklmnopqrstu.md": "join this room for me http://localhost:8080/r/abcdefghijklmnopqrstu",
+		"/r/abcdefghijklmnopqrstu":    "room:join http://localhost:8080/r/abcdefghijklmnopqrstu",
 	} {
 		recorder := get(t, app, path)
 		require.Equal(t, nethttp.StatusOK, recorder.Code, path)
 		assert.Contains(t, recorder.Body.String(), want, path)
 	}
-	assert.Equal(t, "text/markdown; charset=utf-8", get(t, app, "/skill.md").Header().Get("Content-Type"))
+	assert.Equal(t, "text/markdown; charset=utf-8", get(t, app, "/index.md").Header().Get("Content-Type"))
+}
+
+func TestOldSkillAndInstructionsLinksRedirectHome(t *testing.T) {
+	app := newApp(t)
+	for _, path := range []string{"/skill.md", "/instructions", "/instructions.md"} {
+		recorder := get(t, app, path)
+		assert.Equal(t, nethttp.StatusMovedPermanently, recorder.Code, path)
+		assert.Equal(t, "/", recorder.Header().Get("Location"), path)
+	}
 }
 
 func TestRoomPagesRejectMalformedKeys(t *testing.T) {

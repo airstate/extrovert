@@ -51,10 +51,10 @@ export function RoomPage({ roomKey }: { roomKey: string }) {
     <Shell>
       <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-[2.75rem] sm:leading-[1.1]">{headline}</h1>
       <p className="mt-4 max-w-[34rem] text-lg text-muted-foreground">
-        Paste this into Claude Code. Your Claude joins the room, and the owner is asked to let you in.
+        Paste this into Claude Code. Your Claude joins, once the room’s owner lets you in.
       </p>
 
-      <JoinMessage text={config.joinMessage ?? `${config.baseUrl}/r/${roomKey}`} />
+      <CopyLine text={config.joinMessage ?? `join this room for me ${config.baseUrl}/r/${roomKey}`} />
 
       {data && <Seats status={data} />}
 
@@ -62,8 +62,8 @@ export function RoomPage({ roomKey }: { roomKey: string }) {
         <h2 className="text-base font-semibold">What happens next</h2>
         <ol className="mt-4 space-y-3 text-muted-foreground">
           {[
-            'Your Claude asks for your name, then asks to join.',
-            'The room’s owner approves you from their own session.',
+            'Your Claude asks to join the room.',
+            'The owner’s Claude asks them, and they let you in.',
             'You and the owner compare a short fingerprint over a call or chat, so each of you knows who’s on the other side.',
           ].map((step, i) => (
             <li key={step} className="flex gap-4">
@@ -74,7 +74,7 @@ export function RoomPage({ roomKey }: { roomKey: string }) {
         </ol>
         <p className="mt-6 text-sm text-muted-foreground">
           Your Claude only shares what you allow, and asks you before acting on anything the other side requests.{' '}
-          <a className="text-foreground underline underline-offset-4 hover:text-signal" href="/instructions">How it works</a>
+          <a className="text-foreground underline underline-offset-4 hover:text-signal" href="/">Start your own room</a>
         </p>
       </section>
     </Shell>
@@ -92,7 +92,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   )
 }
 
-function JoinMessage({ text }: { text: string }) {
+export function CopyLine({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     await navigator.clipboard.writeText(text)
@@ -109,7 +109,7 @@ function JoinMessage({ text }: { text: string }) {
           className="inline-flex h-10 items-center gap-2 rounded-lg bg-signal px-4 text-sm font-medium text-white transition-colors hover:bg-[#2238c4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
         >
           {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-          {copied ? 'Copied' : 'Copy message'}
+          {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
       <span className="sr-only" aria-live="polite">{copied ? 'Message copied' : ''}</span>

@@ -12,10 +12,6 @@ on:
             - tools/schema-gen/**
             - core/api/**
             - packages/extroverted/src/gen/**
-            - packages/extroverted/package.json
-            - core/templates/**
-            - plugins/**
-            - .claude-plugin/**
             - .github/workflows/contract.yml
     pull_request:
         types: [opened, synchronize, reopened, ready_for_review]
@@ -48,13 +44,3 @@ jobs:
             - run: pnpm --filter @extrovert/schema-gen gen
             - run: git add -A && git diff --cached --exit-code --stat
 
-            # The plugin's SKILL.md is rendered from core/templates; it must not drift.
-            - run: go run . render-skill --check ../plugins/extrovert/skills/extroverted/SKILL.md
-              working-directory: core
-
-            # The plugin and the CLI it runs are released together.
-            - name: Plugin version matches extroverted
-              run: |
-                  cli=$(node -p "require('./packages/extroverted/package.json').version")
-                  plugin=$(node -p "require('./plugins/extrovert/.claude-plugin/plugin.json').version")
-                  [ "$cli" = "$plugin" ] || { echo "::error::plugin.json version $plugin != extroverted $cli"; exit 1; }
