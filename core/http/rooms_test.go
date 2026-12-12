@@ -454,6 +454,7 @@ func TestPublicStatusHidesNamesForShortKeys(t *testing.T) {
 	_ = json.NewDecoder(res.Body).Decode(&body)
 	res.Body.Close()
 	assert.NotContains(t, body, "members")
+	assert.NotContains(t, body, "ownerName")
 
 	long := create(t, alice, map[string]any{})
 	alice.join(long)
@@ -463,6 +464,7 @@ func TestPublicStatusHidesNamesForShortKeys(t *testing.T) {
 	_ = json.NewDecoder(res.Body).Decode(&body)
 	res.Body.Close()
 	assert.Len(t, body["members"], 1)
+	assert.Equal(t, body["members"].([]any)[0].(map[string]any)["userName"], body["ownerName"])
 }
 
 func TestNamesWithMarkupAreRejected(t *testing.T) {

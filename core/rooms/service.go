@@ -602,6 +602,9 @@ func (s *Service) Status(ctx context.Context, key string) (gen.StatusResponse, e
 	for _, m := range members {
 		if m.UserName != nil && m.Alias != nil {
 			res.Members = append(res.Members, gen.StatusResponseMembersElem{UserName: *m.UserName, Alias: *m.Alias, Present: s.hub.Present(room.Key, m.MachineID)})
+			if m.MachineID == room.OwnerID {
+				res.OwnerName = m.UserName
+			}
 		}
 	}
 	return res, nil

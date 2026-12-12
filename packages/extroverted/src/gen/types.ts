@@ -276,6 +276,7 @@ export interface StatusResponse {
     alias: string;
     present: boolean;
   }[];
+  ownerName?: string;
 }
 export interface ErrorResponse {
   ok: false;

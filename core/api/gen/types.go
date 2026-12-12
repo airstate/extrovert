@@ -380,6 +380,9 @@ type StatusResponse struct {
 	// Ok corresponds to the JSON schema field "ok".
 	Ok interface{} `json:"ok"`
 
+	// OwnerName corresponds to the JSON schema field "ownerName".
+	OwnerName *string `json:"ownerName,omitempty,omitzero"`
+
 	// Room corresponds to the JSON schema field "room".
 	Room StatusResponseRoom `json:"room"`
 }

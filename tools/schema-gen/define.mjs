@@ -75,6 +75,8 @@ const SCHEMAS = {
     'api/status.res.json': ['StatusResponse', ok({
         room: obj({ key: ROOM_KEY, isOpen: BOOL, memberCount: COUNT, maxParticipants: MAX_PARTICIPANTS }),
         members: { type: 'array', items: obj({ userName: NAME, alias: NAME, present: BOOL }) },
+        // The owner's name for the room page's invitation; like members, only for long keys.
+        ownerName: NAME,
     }, ['room'])],
 
     // ---- SSE events: the envelope's data is validated against events/<type>.json ----

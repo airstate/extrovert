@@ -5,6 +5,7 @@ import { config } from '@/config'
 
 interface Status {
   room: { key: string }
+  ownerName?: string
 }
 
 class NotFound extends Error {}
@@ -20,8 +21,8 @@ async function fetchStatus(key: string): Promise<Status> {
 // The agent-facing instructions are in the server-rendered HTML Claude fetches; a person
 // only needs the one message below.
 export function RoomPage({ roomKey }: { roomKey: string }) {
-  // Checked once, only to tell people when a link points at a deleted or expired room.
-  const { error } = useQuery({ queryKey: ['status', roomKey], queryFn: () => fetchStatus(roomKey), retry: false })
+  // Checked once: who invited you, and whether the room still exists.
+  const { data, error } = useQuery({ queryKey: ['status', roomKey], queryFn: () => fetchStatus(roomKey), retry: false })
 
   if (error instanceof NotFound) {
     return (
@@ -35,7 +36,11 @@ export function RoomPage({ roomKey }: { roomKey: string }) {
   // Only the line to paste into Claude Code; the agent instructions stay in the hidden section.
   return (
     <div className="mx-auto flex min-h-dvh max-w-[42rem] items-center px-6">
-      <div className="w-full [&>div]:mt-0">
+      <div className="w-full">
+        <p className="text-lg text-muted-foreground">
+          {data?.ownerName ? `${data.ownerName} invited your Claude Code session to collaborate.` : 'You’re invited to have your Claude Code session collaborate.'}{' '}
+          Send this to your Claude Code.
+        </p>
         <CopyLine text={config.joinMessage ?? `join this room for me ${config.baseUrl}/r/${roomKey}`} />
       </div>
       <AgentText />
