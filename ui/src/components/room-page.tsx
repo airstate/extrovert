@@ -5,8 +5,7 @@ import { useState } from 'react'
 import { config } from '@/config'
 
 interface Status {
-  room: { key: string; isOpen: boolean; memberCount: number; maxParticipants: number }
-  members?: { userName: string; alias: string; present: boolean }[]
+  room: { key: string }
 }
 
 class NotFound extends Error {}
@@ -18,76 +17,43 @@ async function fetchStatus(key: string): Promise<Status> {
   return (await res.json()) as Status
 }
 
-function names(list: string[]): string {
-  if (list.length <= 1) return list.join('')
-  return `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`
-}
 
 // The agent-facing instructions are in the server-rendered HTML Claude fetches; a person
 // only needs the one message below.
 export function RoomPage({ roomKey }: { roomKey: string }) {
-  const { data, error } = useQuery({
-    queryKey: ['status', roomKey],
-    queryFn: () => fetchStatus(roomKey),
-    refetchInterval: (q) => (q.state.error instanceof NotFound ? false : 5_000),
-    retry: (count, err) => !(err instanceof NotFound) && count < 3,
-  })
+  // Checked once, only to tell people when a link points at a deleted or expired room.
+  const { error } = useQuery({ queryKey: ['status', roomKey], queryFn: () => fetchStatus(roomKey), retry: false })
 
   if (error instanceof NotFound) {
     return (
       <Shell>
         <h1 className="text-4xl font-semibold tracking-tight text-balance">This room no longer exists</h1>
-        <p className="mt-4 text-lg text-muted-foreground">Its owner deleted it, or it expired after a week without use. Ask whoever sent you the link for a new one.</p>
+        <p className="mt-4 text-lg text-muted-foreground">Ask whoever sent you the link for a new one.</p>
       </Shell>
     )
   }
 
-  const people = data?.members?.map((m) => m.userName) ?? []
-  const headline = people.length
-    ? `Join ${names([...new Set(people)])} in a shared Claude Code room`
-    : 'You’re invited to a shared Claude Code room'
-
+  // Only the line to paste into Claude Code; the agent instructions stay in the hidden section.
   return (
-    <Shell>
-      <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-[2.75rem] sm:leading-[1.1]">{headline}</h1>
-      <p className="mt-4 max-w-[34rem] text-lg text-muted-foreground">
-        Paste this into Claude Code. Your Claude joins, once the room’s owner lets you in.
-      </p>
-
-      <CopyLine text={config.joinMessage ?? `join this room for me ${config.baseUrl}/r/${roomKey}`} />
-
-      {data && <Seats status={data} />}
-
-      <section className="mt-14">
-        <h2 className="text-base font-semibold">What happens next</h2>
-        <ol className="mt-4 space-y-3 text-muted-foreground">
-          {[
-            'Your Claude asks to join the room.',
-            'The owner’s Claude asks them, and they let you in.',
-            'You and the owner compare a short fingerprint over a call or chat, so each of you knows who’s on the other side.',
-          ].map((step, i) => (
-            <li key={step} className="flex gap-4">
-              <span className="font-mono text-sm leading-7 text-foreground">{i + 1}</span>
-              <span className="leading-7">{step}</span>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-6 text-sm text-muted-foreground">
-          Your Claude only shares what you allow, and asks you before acting on anything the other side requests.{' '}
-          <a className="text-foreground underline underline-offset-4 hover:text-signal" href="/">Start your own room</a>
-        </p>
-      </section>
-    </Shell>
+    <div className="mx-auto flex min-h-dvh max-w-[42rem] items-center px-6">
+      <div className="w-full [&>div]:mt-0">
+        <CopyLine text={config.joinMessage ?? `join this room for me ${config.baseUrl}/r/${roomKey}`} />
+      </div>
+      <AgentText />
+    </div>
   )
 }
 
-export function Shell({ children }: { children: React.ReactNode }) {
+export function Shell({ children, agentText = true }: { children: React.ReactNode; agentText?: boolean }) {
   return (
     <div className="mx-auto min-h-dvh max-w-[42rem] px-6 pb-20">
       <header className="pt-8 pb-16 sm:pb-24">
         <a href="/" className="text-[15px] font-semibold tracking-tight">extroverted</a>
       </header>
       <main>{children}</main>
+      {/* Agents that open the page in a browser get the same instructions as those fetching
+          its HTML; people don't see them. */}
+      {agentText && <AgentText />}
     </div>
   )
 }
@@ -117,40 +83,7 @@ export function CopyLine({ text }: { text: string }) {
   )
 }
 
-function Seats({ status }: { status: Status }) {
-  const { room, members } = status
-  const open = Math.max(0, room.maxParticipants - room.memberCount)
-  const note = !room.isOpen
-    ? 'The owner has closed this room to new people.'
-    : open === 0
-      ? 'The room is full. Your Claude will wait, and join once the owner makes space.'
-      : `${open === 1 ? 'One seat is' : `${open} seats are`} open.`
-  return (
-    <section className="mt-10" aria-label="Who’s in the room">
-      <ul className="flex flex-wrap gap-x-6 gap-y-3">
-        {members?.map((m) => (
-          <li key={`${m.userName}/${m.alias}`} className="flex items-center gap-2.5">
-            <span className={`size-2.5 rounded-full ${m.present ? 'bg-present' : 'bg-muted-foreground/40'}`} aria-hidden />
-            <span className="font-medium">{m.userName}</span>
-            <span className="text-muted-foreground">{m.present ? 'here now' : 'away'}</span>
-          </li>
-        ))}
-        {!members &&
-          Array.from({ length: room.memberCount }, (_, i) => (
-            <li key={i} className="flex items-center gap-2.5">
-              <span className="size-2.5 rounded-full bg-ink" aria-hidden />
-              <span className="text-muted-foreground">Member</span>
-            </li>
-          ))}
-        {room.isOpen &&
-          Array.from({ length: open }, (_, i) => (
-            <li key={`open-${i}`} className="flex items-center gap-2.5">
-              <span className="size-2.5 rounded-full border border-dashed border-muted-foreground" aria-hidden />
-              <span className="text-muted-foreground">Open seat</span>
-            </li>
-          ))}
-      </ul>
-      <p className="mt-3 text-sm text-muted-foreground">{note}</p>
-    </section>
-  )
+
+function AgentText() {
+  return <section className="sr-only" aria-label="Instructions for Claude Code and other agents" dangerouslySetInnerHTML={{ __html: config.html }} />
 }

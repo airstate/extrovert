@@ -156,11 +156,11 @@ export async function monitor(room: Room, opts: MonitorOptions): Promise<number>
             case 'room-at-capacity': {
                 const r = (data as unknown as T.RoomAtCapacityEvent).room;
                 emit(tag('room-at-capacity', { ...base, members: r.memberCount, max: r.maxParticipants },
-                    `Room ${room.key} is full (${r.memberCount} of ${r.maxParticipants}). Ask your human to ask the room's owner to make space (they run room:open). Keep this monitor running: when the owner opens the room, it asks to join again by itself.`));
+                    `Room ${room.key} is full (${r.memberCount} of ${r.maxParticipants} seats). Tell your human: the room is full, so they should ask the room's owner to make space for them (the owner just tells their own Claude, e.g. "make room for one more"). Keep this monitor running and don't rejoin or restart it: as soon as space opens, it asks to join again by itself, and you'll see <request-sent>.`));
                 break;
             }
             case 'room-closed':
-                emit(tag('room-closed', base, `Room ${room.key} is closed to new members. Ask your human to ask the owner to open it (room:open). Keep this monitor running: it asks to join again by itself when the room opens.`));
+                emit(tag('room-closed', base, `Room ${room.key} is closed to new members. Tell your human to ask the room's owner to open it (the owner tells their own Claude). Keep this monitor running and don't rejoin: when the room opens, it asks to join again by itself.`));
                 break;
             case 'room-opened': {
                 emit(tag('room-opened', base, 'The owner opened the room. Asking to join again now.'));
