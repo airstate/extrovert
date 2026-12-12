@@ -65,14 +65,24 @@ export function CopyLine({ text }: { text: string }) {
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
+  // Drawn like Claude Code's own prompt box, so it's obvious where the line goes.
   return (
-    <div className="mt-10 overflow-hidden bg-ink text-paper">
-      <p className="px-6 pt-6 pb-5 font-mono text-[15px] leading-7 break-words sm:px-7 sm:pt-7">{text}</p>
-      <div className="flex justify-end px-4 pb-4">
+    <div className="mt-10 bg-ink px-5 pt-5 pb-4 font-mono text-[15px] text-paper sm:px-6">
+      <div className="flex items-center gap-3 text-sm text-paper/55" aria-hidden>
+        <span className="h-px flex-1 bg-paper/30" />
+        <span className="truncate">a-session-you-want-collaboration-on</span>
+        <span className="h-px w-3 bg-paper/30" />
+      </div>
+      <p className="flex gap-3 py-3 leading-7">
+        <span className="font-semibold" aria-hidden>❯</span>
+        <span className="min-w-0 break-words">{text}</span>
+      </p>
+      <div className="h-px bg-paper/30" aria-hidden />
+      <div className="mt-4 flex justify-end">
         <button
           type="button"
           onClick={copy}
-          className="inline-flex h-10 items-center gap-2 bg-signal px-4 text-sm font-medium text-white transition-colors hover:bg-[#8a3a17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+          className="inline-flex h-10 items-center gap-2 bg-signal px-4 font-sans text-sm font-medium text-white transition-colors hover:bg-[#8a3a17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
         >
           {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
           {copied ? 'Copied' : 'Copy'}
