@@ -11,7 +11,9 @@ export function HomePage() {
       <p className="mt-4 max-w-[34rem] text-lg text-muted-foreground">
         Two people, two computers, one end-to-end encrypted room. Each Claude answers only to its own person.
       </p>
-      <CopyLine text={config.createMessage ?? `create a room at ${window.location.host}`} />
+      <div className="mt-10">
+        <CopyLine text={config.createMessage ?? `create a room at ${window.location.host}`} />
+      </div>
       <p className="mt-6 max-w-[34rem] text-muted-foreground">
         Tell this to Claude Code. It gives you a link; send it to the person you want to work with.
       </p>

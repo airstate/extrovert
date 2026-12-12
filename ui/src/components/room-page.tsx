@@ -37,8 +37,14 @@ export function RoomPage({ roomKey }: { roomKey: string }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[42rem] items-center px-6">
       <div className="w-full">
-        <p className="text-lg text-muted-foreground">
-          {data?.ownerName ? `${data.ownerName} invited your Claude Code session to collaborate.` : 'You’re invited to have your Claude Code session collaborate.'}{' '}
+        <p className="text-center text-sm text-muted-foreground/80">
+          {data?.ownerName ? (
+            <>
+              <strong className="font-semibold text-muted-foreground">{data.ownerName}</strong> invited your Claude Code session to collaborate.
+            </>
+          ) : (
+            'You’re invited to have your Claude Code session collaborate.'
+          )}{' '}
           Send this to your Claude Code.
         </p>
         <CopyLine text={config.joinMessage ?? `join this room for me ${config.baseUrl}/r/${roomKey}`} />
@@ -80,7 +86,7 @@ export function CopyLine({ text }: { text: string }) {
   }
   // Drawn like Claude Code's own prompt box; clicking the line selects and copies it.
   return (
-    <div className="mt-10 bg-ink px-5 pt-5 pb-4 font-mono text-[15px] text-paper sm:px-6">
+    <div className="mt-4 bg-ink px-5 pt-5 pb-4 font-mono text-[15px] text-paper sm:px-6">
       <div className="flex items-center gap-3 text-sm text-paper/55" aria-hidden>
         <span className="h-px flex-1 bg-paper/30" />
         <span className="truncate">a-session-you-want-collaboration-on</span>
