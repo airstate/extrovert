@@ -33,8 +33,8 @@ const COLORS = ['🟥', '🟧', '🟨', '🟩', '🟦', '🟪', '🟫', '⬛'];
 const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
 
 /**
- * Six coloured squares from the fingerprint's first 30 bits, so people can compare two
- * fingerprints at a glance. A visual aid only: the text fingerprint stays authoritative.
+ * Six coloured squares (18 bits) from the fingerprint, so people can tell fingerprints apart.
+ * Grindable in seconds: never a substitute for comparing the full text fingerprint.
  */
 export function colorStrip(machineId: string): string {
     let bits = 0n;
