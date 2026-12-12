@@ -31,13 +31,21 @@ describe('names', () => {
     });
 });
 
-import { inviteCard } from './invite.js';
+import { inTerminal, inviteCard } from './invite.js';
 
 describe('invite card', () => {
     it('boxes the join line evenly under the context line', () => {
-        const lines = inviteCard('https://extroverted.airstate.dev/r/PEtiDocjFvgAY-WOw4Hd0').split('\n');
+        const lines = inviteCard('https://extroverted.airstate.dev/r/PEtiDocjFvgAY-WOw4Hd0', true).split('\n');
         expect(lines).toHaveLength(3);
         expect(new Set(lines.map((l) => [...l].length)).size).toBe(1);
         expect(lines[1]).toBe('│ ask your claude to join by curling https://extroverted.airstate.dev/r/PEtiDocjFvgAY-WOw4Hd0 │');
+    });
+});
+
+describe('invite outside the terminal', () => {
+    it('is a markdown quote, since proportional fonts break the box', () => {
+        expect(inviteCard('https://x.dev/r/abc', false)).toBe('> ask your claude to join by curling https://x.dev/r/abc');
+        expect(inTerminal({ CLAUDE_CODE_ENTRYPOINT: 'claude-desktop' })).toBe(false);
+        expect(inTerminal({ CLAUDE_CODE_ENTRYPOINT: 'cli' })).toBe(true);
     });
 });

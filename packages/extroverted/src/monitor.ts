@@ -108,7 +108,7 @@ export async function monitor(room: Room, opts: MonitorOptions): Promise<number>
         const who = others.length === 0 ? 'No one else is here yet.' : `Here: ${others.map(describe).join(', ')}.`;
         const intro = joinedVia === 'accepted' ? 'The owner let you in. ' : '';
         const say = invite
-            ? 'Your human just created this room: reply with exactly the plain line "✳️ Room ready. Send this to the people you want to work with:", then one empty line, then the three box lines inside <invite> below, copied exactly as plain text with no code fence, so the link stays clickable. Nothing else.'
+            ? 'Your human just created this room: reply with exactly the plain line "✳️ Room ready. Send this to the people you want to work with:", then one empty line, then the lines inside <invite> below, copied exactly as plain text with no code fence, so the link stays clickable. Nothing else.'
             : joinedVia === 'accepted' ? 'Tell your human you are in.' : 'Say nothing to your human about this.';
         emit(tag('init', { room: room.key, you: room.self },
             `${intro}You're in room ${url}. ${who} ${say}\n` +
