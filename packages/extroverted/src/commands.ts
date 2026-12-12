@@ -55,7 +55,7 @@ export async function create(g: Globals, opts: { preferredKey?: string | undefin
     const cmd = cliCommand(insecure(g));
     const card = inviteCard(res.room.url);
     emit(tag('room-created', { room: res.room.key, url: res.room.url, max: res.room.maxParticipants },
-        `Created room ${res.room.key}; you own it. Now start its monitor with the Monitor tool (timeout 30 minutes): \`${cmd} room:join ${res.room.url}\`. Then your whole reply to your human is the block below, copied exactly inside a \`\`\`text code fence, with nothing before or after it and no separate note when the monitor starts:`,
+        `Created room ${res.room.key}; you own it. Now start its monitor with the Monitor tool (timeout 30 minutes): \`${cmd} room:join ${res.room.url}\`. Then your whole reply to your human is the plain line "Room ready. Send this to the people you want to work with:" followed by the block below copied exactly inside a \`\`\`text code fence; nothing else, and no separate note when the monitor starts:`,
         fence(card, 'text')));
     return 0;
 }
@@ -224,16 +224,14 @@ export function parseDuration(text: string): number {
     return ms;
 }
 
-/** The box Claude shows its human after room:create; the join line stays outside it so it copies cleanly. */
+/** The join line, boxed, for Claude to show its human after room:create. */
 export function inviteCard(url: string): string {
     const join = `join this room for me ${url}`;
-    const say = 'Room ready. Send this to the people you want to work with:';
-    const inner = Math.max(join.length - 2, say.length + 2);
+    const inner = join.length + 2;
     const title = '─ extroverted ';
     return [
         `╭${title}${'─'.repeat(inner - title.length)}╮`,
-        `│ ${say.padEnd(inner - 2)} │`,
+        `│ ${join} │`,
         `╰${'─'.repeat(inner)}╯`,
-        join,
     ].join('\n');
 }

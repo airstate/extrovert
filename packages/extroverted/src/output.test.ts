@@ -34,10 +34,10 @@ describe('names', () => {
 import { inviteCard } from './commands.js';
 
 describe('invite card', () => {
-    it('draws an even box above a clean join line', () => {
+    it('boxes the join line evenly under the context line', () => {
         const lines = inviteCard('https://extroverted.airstate.dev/r/PEtiDocjFvgAY-WOw4Hd0').split('\n');
-        expect(lines).toHaveLength(4);
-        expect(new Set(lines.slice(0, 3).map((l) => [...l].length)).size).toBe(1);
-        expect(lines[3]).toBe('join this room for me https://extroverted.airstate.dev/r/PEtiDocjFvgAY-WOw4Hd0');
+        expect(lines).toHaveLength(3);
+        expect(new Set(lines.map((l) => [...l].length)).size).toBe(1);
+        expect(lines[1]).toBe('│ join this room for me https://extroverted.airstate.dev/r/PEtiDocjFvgAY-WOw4Hd0 │');
     });
 });
