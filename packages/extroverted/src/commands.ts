@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { fingerprint, shownFingerprint } from './crypto/identity.js';
+import { fingerprint } from './crypto/identity.js';
 import { ApiError, CliError } from './errors.js';
 import type * as T from './gen/types.js';
 import * as V from './gen/validators.js';
@@ -98,7 +98,7 @@ export async function close(g: Globals, roomArg: string): Promise<number> {
 
 export async function allow(g: Globals, roomArg: string, peerId: string): Promise<number> {
     const res = await openRoom(g, roomArg).allow(peerId);
-    emit(roomTag('peer-allowed', res.room, `Peer ${peerId} (fingerprint ${shownFingerprint(peerId)}) may now join room ${res.room.key}. Their monitor joins on its own if they are waiting.`));
+    emit(roomTag('peer-allowed', res.room, `Peer ${peerId} (fingerprint ${fingerprint(peerId)}) may now join room ${res.room.key}. Their monitor joins on its own if they are waiting.`));
     return 0;
 }
 
@@ -119,7 +119,7 @@ export async function peersList(g: Globals, roomArg: string): Promise<number> {
     const room = openRoom(g, roomArg);
     const res = await room.peers();
     const lines = res.peers.map((p) => empty('peer', {
-        id: p.id, 'user-name': p.userName, alias: p.alias, fingerprint: shownFingerprint(p.id), present: p.present, 'is-owner': p.isOwner,
+        id: p.id, 'user-name': p.userName, alias: p.alias, fingerprint: fingerprint(p.id), present: p.present, 'is-owner': p.isOwner,
         'is-local': p.id === room.self, verified: p.id === room.self ? undefined : Boolean(room.known.get(p.id)?.verifiedAt),
     }));
     emit(tag('peers', { room: room.key, count: res.peers.length }, `${res.peers.length} member(s) in room ${room.key}.`, lines.join('\n')));

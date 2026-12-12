@@ -29,26 +29,6 @@ export function fingerprint(machineId: string): string {
     return machineId.slice(0, 16).toUpperCase().match(/.{4}/g)!.join('-');
 }
 
-const COLORS = ['🟥', '🟧', '🟨', '🟩', '🟦', '🟪', '🟫', '⬛'];
-const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
-
-/**
- * Six coloured squares (18 bits) from the fingerprint, so people can tell fingerprints apart.
- * Grindable in seconds: never a substitute for comparing the full text fingerprint.
- */
-export function colorStrip(machineId: string): string {
-    let bits = 0n;
-    for (const ch of machineId.slice(0, 6)) bits = (bits << 5n) | BigInt(Math.max(0, BASE32.indexOf(ch)));
-    let out = '';
-    for (let i = 0; i < 6; i++) out += COLORS[Number((bits >> BigInt(27 - i * 3)) & 7n)];
-    return out;
-}
-
-/** How a fingerprint is shown to people: colour strip, then the code. */
-export function shownFingerprint(machineId: string): string {
-    return `${colorStrip(machineId)} ${fingerprint(machineId)}`;
-}
-
 export interface HttpSigningInput {
     origin: string;
     method: string;
