@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, Copy } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { config } from '@/config'
@@ -76,7 +75,7 @@ export function CopyLine({ text }: { text: string }) {
   }
   // Drawn like Claude Code's own prompt box; clicking the line selects and copies it.
   return (
-    <div className="mt-10 bg-ink px-5 pt-5 pb-3 font-mono text-[15px] text-paper sm:px-6">
+    <div className="mt-10 bg-ink px-5 pt-5 pb-4 font-mono text-[15px] text-paper sm:px-6">
       <div className="flex items-center gap-3 text-sm text-paper/55" aria-hidden>
         <span className="h-px flex-1 bg-paper/30" />
         <span className="truncate">a-session-you-want-collaboration-on</span>
@@ -96,15 +95,13 @@ export function CopyLine({ text }: { text: string }) {
         />
       </div>
       <div className="h-px bg-paper/30" aria-hidden />
-      <div className="mt-3 mb-1 flex items-center justify-between gap-4">
-        <span className="text-xs text-paper/55" aria-hidden>{copied ? 'copied' : 'click to copy'}</span>
+      <div className="mt-2 flex justify-end">
         <button
           type="button"
           onClick={copy}
-          className="inline-flex h-10 items-center gap-2 bg-signal px-4 font-sans text-sm font-medium text-white transition-colors hover:bg-[#8a3a17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+          className="text-xs text-paper/55 hover:text-paper focus-visible:text-paper focus-visible:outline-none"
         >
-          {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? 'copied' : 'click to copy'}
         </button>
       </div>
       <span className="sr-only" aria-live="polite">{copied ? 'Message copied' : ''}</span>
