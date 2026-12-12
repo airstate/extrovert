@@ -2,7 +2,6 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import tailwindcss from '@tailwindcss/vite'
-import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // The core Go server embeds the build (outDir) and, in dev, proxies browser traffic here.
@@ -12,12 +11,10 @@ const outDir = path.resolve(import.meta.dirname, '../core/web/dist')
 
 export default defineConfig({
   plugins: [
-    react(),
     tailwindcss(),
     // emptyOutDir deletes the tracked .gitkeep that lets `go build` embed an unbuilt dist.
     { name: 'keep-gitkeep', closeBundle: () => writeFileSync(path.join(outDir, '.gitkeep'), '') },
   ],
-  resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
   build: { outDir, emptyOutDir: true },
   server: {
     host: true,

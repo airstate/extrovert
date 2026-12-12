@@ -79,13 +79,16 @@ func TestAgentReadableRoutes(t *testing.T) {
 		"/":                           "room:create",
 		"/index.md":                   "# extroverted",
 		"/r/abcdefghijklmnopqrstu.md": "join this room for me http://localhost:8080/r/abcdefghijklmnopqrstu",
-		"/r/abcdefghijklmnopqrstu":    "room:join http://localhost:8080/r/abcdefghijklmnopqrstu",
 	} {
 		recorder := get(t, app, path)
 		require.Equal(t, nethttp.StatusOK, recorder.Code, path)
 		assert.Contains(t, recorder.Body.String(), want, path)
 	}
 	assert.Equal(t, "text/markdown; charset=utf-8", get(t, app, "/index.md").Header().Get("Content-Type"))
+
+	gone := get(t, app, "/r/abcdefghijklmnopqrstu")
+	assert.Equal(t, nethttp.StatusNotFound, gone.Code)
+	assert.Contains(t, gone.Body.String(), "This room no longer exists")
 }
 
 func TestOldSkillAndInstructionsLinksRedirectHome(t *testing.T) {

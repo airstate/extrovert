@@ -4,12 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Linked, not imported from JS, so styles apply before first paint. -->
+    <link rel="stylesheet" href="/src/index.css" />
     <title>extroverted</title>
-    <!--extrovert:config-->
   </head>
   <body>
-    <!-- Core replaces the marker with server-rendered content, so agents (and no-JS clients) see real text. -->
-    <div id="root"><!--extrovert:ssr--></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <!-- Core replaces this with the finished page: what people see, plus sr-only agent instructions. -->
+    <!--extrovert:ssr-->
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -1,12 +1,10 @@
-// Package web serves the UI. Every page's text is rendered server-side (markdown via
-// goldmark) and injected into index.html, so agents fetching a URL read real content;
-// React mounts over it and adds interaction. In dev, assets and HMR come from Vite.
+// Package web serves the UI shell. Pages are rendered server-side and injected into
+// index.html, whose stylesheet loads in <head>, so nothing is painted unstyled. JS only adds
+// copy-to-clipboard. In dev, assets and HMR come from Vite.
 package web
 
 import (
-	"bytes"
 	"embed"
-	"encoding/json"
 	"fmt"
 	"html/template"
 	"io"
@@ -15,27 +13,17 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"strings"
-
-	"github.com/yuin/goldmark"
 )
 
 //go:embed all:dist
 var dist embed.FS
 
-const (
-	configMarker = "<!--extrovert:config-->"
-	ssrMarker    = "<!--extrovert:ssr-->"
-)
+const ssrMarker = "<!--extrovert:ssr-->"
 
-// Page is what an HTML route renders.
+// Page is a finished, server-rendered page (see templates.RenderPage).
 type Page struct {
-	Title    string
-	Markdown string
-	Room     string
-	// JoinMessage is set on room pages: the line a person pastes into Claude Code.
-	JoinMessage string
-	// CreateMessage is what a person tells their Claude Code to start a room.
-	CreateMessage string
+	Title string
+	Body  template.HTML
 }
 
 type UI struct {
@@ -82,27 +70,16 @@ func (ui *UI) HasAsset(path string) bool {
 }
 
 // Render writes the injected page.
-func (ui *UI) Render(w nethttp.ResponseWriter, r *nethttp.Request, page Page) error {
+func (ui *UI) Render(w nethttp.ResponseWriter, r *nethttp.Request, status int, page Page) error {
 	shell, err := ui.shell(r)
 	if err != nil {
 		return err
 	}
-	var body bytes.Buffer
-	if err := goldmark.Convert([]byte(page.Markdown), &body); err != nil {
-		return err
-	}
-	cfg, err := json.Marshal(map[string]any{"baseUrl": ui.baseURL, "dev": ui.devURL != "", "room": page.Room, "joinMessage": page.JoinMessage, "createMessage": page.CreateMessage, "html": body.String()})
-	if err != nil {
-		return err
-	}
-	// JSON inside <script>: escape '<' so content can never close the tag.
-	safe := strings.ReplaceAll(string(cfg), "<", `<`)
-	out := strings.Replace(shell, configMarker,
-		fmt.Sprintf("<script>window.__EXTROVERT__=%s</script>", safe), 1)
-	out = strings.Replace(out, "<title>extroverted</title>", "<title>"+template.HTMLEscapeString(page.Title)+"</title>", 1)
-	out = strings.Replace(out, ssrMarker, body.String(), 1)
+	out := strings.Replace(shell, "<title>extroverted</title>", "<title>"+template.HTMLEscapeString(page.Title)+"</title>", 1)
+	out = strings.Replace(out, ssrMarker, string(page.Body), 1)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
+	w.WriteHeader(status)
 	_, err = io.WriteString(w, out)
 	return err
 }
@@ -132,6 +109,6 @@ func (ui *UI) shell(r *nethttp.Request) (string, error) {
 }
 
 const fallbackShell = `<!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><title>extroverted</title><!--extrovert:config--></head>
+<html lang="en"><head><meta charset="UTF-8"><title>extroverted</title></head>
 <body><main id="ssr"><!--extrovert:ssr--></main></body></html>
 `

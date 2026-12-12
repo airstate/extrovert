@@ -4,12 +4,14 @@ package http
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	nethttp "net/http"
 	"strings"
 	"time"
 
 	"core/buildinfo"
+	"core/rooms"
 	"core/services"
 	"core/templates"
 	"core/web"
@@ -47,18 +49,25 @@ func Build(app *services.Services) *gin.Engine {
 			c.Data(nethttp.StatusOK, "text/markdown; charset=utf-8", []byte(out))
 		}
 	}
-	rendered := func(c *gin.Context, title, name string, data templates.Data) {
-		out, err := templates.Render(name, data)
+	rendered := func(c *gin.Context, status int, title, page, markdownName string, data templates.Data, extra templates.Page) {
+		md, err := templates.Render(markdownName, data)
 		if err != nil {
 			internalError(c, err)
 			return
 		}
-		if err := ui.Render(c.Writer, c.Request, web.Page{Title: title, Markdown: out, Room: data.Room, JoinMessage: joinMessageFor(data), CreateMessage: data.CreateMessage()}); err != nil {
+		body, err := templates.RenderPage(page, md, extra)
+		if err != nil {
+			internalError(c, err)
+			return
+		}
+		if err := ui.Render(c.Writer, c.Request, status, web.Page{Title: title, Body: body}); err != nil {
 			internalError(c, err)
 		}
 	}
 
-	engine.GET("/", func(c *gin.Context) { rendered(c, "extroverted", "home.md.tmpl", text) })
+	engine.GET("/", func(c *gin.Context) {
+		rendered(c, nethttp.StatusOK, "extroverted", "home", "home.md.tmpl", text, templates.Page{CreateMessage: text.CreateMessage()})
+	})
 	engine.GET("/index.md", markdown("home.md.tmpl", text))
 	// Earlier versions linked to a skill and an instructions page; both now live on the home page.
 	for _, old := range []string{"/skill.md", "/instructions", "/instructions.md"} {
@@ -76,7 +85,27 @@ func Build(app *services.Services) *gin.Engine {
 			markdown("room.md.tmpl", data)(c)
 			return
 		}
-		rendered(c, "Join this extroverted room", "room.md.tmpl", data)
+		status, err := app.Rooms.Status(c.Request.Context(), key)
+		var roomErr *rooms.Error
+		if errors.As(err, &roomErr) && roomErr.Status == nethttp.StatusNotFound {
+			body, err := templates.RenderPage("gone", "# This room no longer exists\n\nTell your human to ask whoever sent the link for a new one.\n", templates.Page{})
+			if err == nil {
+				err = ui.Render(c.Writer, c.Request, nethttp.StatusNotFound, web.Page{Title: "This room no longer exists", Body: body})
+			}
+			if err != nil {
+				internalError(c, err)
+			}
+			return
+		}
+		if err != nil {
+			internalError(c, err)
+			return
+		}
+		page := templates.Page{JoinMessage: data.JoinMessage()}
+		if status.OwnerName != nil {
+			page.OwnerName = *status.OwnerName
+		}
+		rendered(c, nethttp.StatusOK, "Join this extroverted room", "room", "room.md.tmpl", data, page)
 	})
 
 	// Static UI assets (or Vite in dev); everything else answers in the one error envelope.
@@ -148,11 +177,4 @@ func accessLog() gin.HandlerFunc {
 			Str("request_id", c.GetString(requestIDHeader)).
 			Msg("request")
 	}
-}
-
-func joinMessageFor(d templates.Data) string {
-	if d.Room == "" {
-		return ""
-	}
-	return d.JoinMessage()
 }

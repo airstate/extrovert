@@ -475,3 +475,20 @@ func TestNamesWithMarkupAreRejected(t *testing.T) {
 	assert.Equal(t, nethttp.StatusBadRequest, status)
 	assert.Equal(t, "/alias", body["error"].(map[string]any)["pointer"])
 }
+
+func TestRoomPageIsFinishedHTMLWithHiddenAgentInstructions(t *testing.T) {
+	e := newEnv(t)
+	alice := e.machine("alice")
+	room := create(t, alice, map[string]any{})
+	alice.join(room)
+	res, err := nethttp.Get(e.server.URL + "/r/" + room)
+	require.NoError(t, err)
+	raw, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	page := string(raw)
+	assert.Equal(t, nethttp.StatusOK, res.StatusCode)
+	assert.Contains(t, page, "join this room for me "+origin+"/r/"+room)
+	assert.Contains(t, page, "invited your Claude Code session")
+	assert.Contains(t, page, `<section class="sr-only" aria-label="Instructions for Claude Code and other agents">`)
+	assert.Contains(t, page, "room:join "+origin+"/r/"+room)
+}

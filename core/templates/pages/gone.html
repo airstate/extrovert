@@ -1,0 +1,7 @@
+{{define "gone"}}<main class="mx-auto flex min-h-dvh max-w-[42rem] items-center px-6">
+  <div class="w-full text-center font-mono text-[13px] leading-snug text-muted-foreground">
+    <p class="text-base text-foreground">This room no longer exists.</p>
+    <p class="mt-2">Ask whoever sent you the link for a new one.</p>
+  </div>
+  {{template "agent" .Agent}}
+</main>{{end}}

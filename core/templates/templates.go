@@ -11,7 +11,7 @@ import (
 	"text/template"
 )
 
-//go:embed *.tmpl
+//go:embed *.tmpl pages/*.html
 var files embed.FS
 
 var parsed = template.Must(template.ParseFS(files, "*.tmpl"))

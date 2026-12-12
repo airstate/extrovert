@@ -1,0 +1,15 @@
+{{define "agent"}}<section class="sr-only" aria-label="Instructions for Claude Code and other agents">{{.}}</section>{{end}}
+
+{{define "prompt"}}<div class="bg-ink px-5 pt-5 pb-4 font-mono text-[15px] text-paper sm:px-6" data-copy-box>
+  <div class="flex items-center gap-3 text-sm text-paper/55" aria-hidden="true">
+    <span class="h-px flex-1 bg-paper/30"></span><span class="truncate">a-session-you-want-collaboration-on</span><span class="h-px w-3 bg-paper/30"></span>
+  </div>
+  <div class="flex gap-3 py-3">
+    <span class="font-semibold leading-7" aria-hidden="true">❯</span>
+    <p class="min-w-0 flex-1 cursor-pointer select-all break-words leading-7 selection:bg-signal selection:text-white" data-copy>{{.}}</p>
+  </div>
+  <div class="h-px bg-paper/30" aria-hidden="true"></div>
+  <div class="mt-2 flex justify-end">
+    <button type="button" class="text-xs text-paper/55 hover:text-paper focus-visible:text-paper focus-visible:outline-none" data-copy-button>click to copy</button>
+  </div>
+</div>{{end}}

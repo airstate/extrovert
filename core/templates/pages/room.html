@@ -1,0 +1,9 @@
+{{define "room"}}<main class="mx-auto flex min-h-dvh max-w-[42rem] items-center px-6">
+  <div class="w-full">
+    {{template "prompt" .JoinMessage}}
+    <p class="mt-4 text-center font-mono text-[13px] leading-snug text-muted-foreground/80">
+      {{- if .OwnerName}}<strong class="font-semibold text-muted-foreground">{{.OwnerName}}</strong> invited your Claude Code session to collaborate.{{else}}You’re invited to have your Claude Code session collaborate.{{end}}<br>Send this to your Claude Code.
+    </p>
+  </div>
+  {{template "agent" .Agent}}
+</main>{{end}}
