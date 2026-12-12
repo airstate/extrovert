@@ -108,7 +108,7 @@ export async function monitor(room: Room, opts: MonitorOptions): Promise<number>
         const who = others.length === 0 ? 'No one else is here yet.' : `Here: ${others.map(describe).join(', ')}.`;
         const intro = joinedVia === 'accepted' ? 'The owner let you in. ' : '';
         const say = invite
-            ? 'Your human just created this room: reply with exactly the plain line "Room ready. Send this to the people you want to work with:" and then the <invite> block below inside a ```text code fence. Nothing else.'
+            ? 'Your human just created this room: reply with exactly the plain line "Room ready. Send this to the people you want to work with:" and then the three box lines inside <invite> below, copied exactly as plain text with no code fence, so the link stays clickable. Nothing else.'
             : joinedVia === 'accepted' ? 'Tell your human you are in.' : 'Say nothing to your human about this.';
         emit(tag('init', { room: room.key, you: room.self },
             `${intro}You're in room ${url}. ${who} ${say}\n` +
@@ -117,7 +117,7 @@ export async function monitor(room: Room, opts: MonitorOptions): Promise<number>
             `- Tell your human briefly what others say. Reply with \`${sendCmd} -m "<text>"\` (4 KB max).\n` +
             `- <join-request>: always ask your human with the AskUserQuestion tool ("Let them in" / "Refuse").\n` +
             `- <monitor-ended>: restart this monitor right away with the command it gives.`,
-            lines.join('\n') + (invite ? `\n<invite>\n${fence(inviteCard(url), 'text')}\n</invite>` : '')));
+            lines.join('\n') + (invite ? `\n<invite>\n${inviteCard(url)}\n</invite>` : '')));
     };
 
     // Never awaited inside the event queue: the key replies it waits for arrive as events.
