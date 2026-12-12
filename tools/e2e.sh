@@ -61,7 +61,7 @@ pass "broadcast and direct messages delivered"
 
 # 4. One monitor per room; a restarted monitor resumes without duplicates.
 as b room:join "$URL" >"$WORK/b2.out" 2>&1 && fail "second monitor started" || true
-grep -q 'already-monitoring' "$WORK/b2.out" || fail "no already-monitoring error"
+grep -q '<same-machine' "$WORK/b2.out" || fail "second monitor not redirected to --local-peer"
 eval "kill \$MON_b"; wait "$MON_b" 2>/dev/null || true
 grep -q '<monitor-ended' "$WORK/b.out" || fail "no monitor-ended on SIGTERM"
 as a room:messages:send "$URL" -m "while bob restarts" >/dev/null || fail "send during restart"
@@ -107,7 +107,19 @@ as a room:messages:send "$URL" -m "after the outage" >/dev/null || fail "send af
 wait_for "$WORK/b.out" 'after the outage'
 pass "outage reported once each way; delivery resumes"
 
-# 8. Delete ends every monitor.
+# 8. Same computer: a second session gets <same-machine>, then joins with --local-peer.
+as a room:create >"$WORK/create2.out" || fail "room:create 2"
+URL2=$(grep -o 'url="[^"]*"' "$WORK/create2.out" | head -1 | cut -d'"' -f2)
+(EXTROVERT_HOME="$WORK/a" exec "${CLI[@]}" room:join "$URL2" >>"$WORK/a2.out" 2>&1) & PIDS+=($!)
+wait_for "$WORK/a2.out" '<init'
+as a room:join "$URL2" >"$WORK/same.out" 2>&1 || true
+grep -q '<same-machine' "$WORK/same.out" || fail "no same-machine hint"
+(EXTROVERT_HOME="$WORK/a" exec "${CLI[@]}" --local-peer test room:join "$URL2" >>"$WORK/a2-test.out" 2>&1) & PIDS+=($!)
+wait_for "$WORK/a2.out" 'same-machine="true"'
+wait_for "$WORK/a2-test.out" '<request-sent'
+pass "same computer: hint, then a separate local participant"
+
+# 9. Delete ends every monitor.
 as a room:delete "$URL" >/dev/null || fail "delete"
 wait_for "$WORK/b.out" '<room-deleted'
 pass "room deleted"

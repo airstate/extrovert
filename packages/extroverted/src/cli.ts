@@ -5,6 +5,7 @@ import { Command, InvalidArgumentError, Option } from '@commander-js/extra-typin
 
 import * as cmd from './commands.js';
 import { ApiError, CliError } from './errors.js';
+import { setLocalPeer } from './home.js';
 import { emit, tag } from './output.js';
 import { VERSION } from './version.js';
 
@@ -21,7 +22,17 @@ const program = new Command()
     .version(VERSION)
     .addOption(new Option('--server <url>', 'extroverted server (default https://extroverted.airstate.dev); a room URL argument sets it too').env('EXTROVERT_SERVER_BASE_URL'))
     .option('--insecure', 'allow plain http (local development only); also EXTROVERT_INSECURE=1')
-    .showHelpAfterError();
+    .addOption(new Option('--local-peer <name>', 'act as a separate participant on this same computer (to try extroverted with two sessions)').env('EXTROVERT_LOCAL_PEER'))
+    .showHelpAfterError()
+    .hook('preAction', () => {
+        try {
+            setLocalPeer(program.opts().localPeer);
+        } catch (error) {
+            if (!(error instanceof CliError)) throw error;
+            emit(tag('error', { code: error.code }, error.message));
+            process.exit(error.exitCode);
+        }
+    });
 
 const globals = () => program.opts();
 

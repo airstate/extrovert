@@ -19,6 +19,8 @@ export interface MonitorOptions {
     alias?: string | undefined;
     durationMs: number;
     insecure: boolean;
+    /** Whether a machine id is another identity on this computer (main or --local-peer). */
+    isSameMachine?: (id: string) => boolean;
 }
 
 const BURST_COUNT = 5;
@@ -69,11 +71,13 @@ export async function monitor(room: Room, opts: MonitorOptions): Promise<number>
 
     // Names come from peers: the server restricts them, and they are re-sanitized here
     // because they are interpolated into prose the agent reads.
-    const describe = (p: T.PeerInfo) => `${safeName(p.userName)}'s Claude session "${safeName(p.alias)}"`;
+    const local = (id: string) => id !== room.self && Boolean(opts.isSameMachine?.(id));
+    const describe = (p: T.PeerInfo) => `${safeName(p.userName)}'s Claude session "${safeName(p.alias)}"${local(p.id) ? ' (another session on this same computer)' : ''}`;
     const verified = (id: string) => Boolean(room.known.get(id)?.verifiedAt);
     const peerAttrs = (p: T.PeerInfo) => ({
         id: p.id, 'user-name': safeName(p.userName), alias: safeName(p.alias), fingerprint: fingerprint(p.id),
         verified: p.id === room.self ? undefined : verified(p.id), 'is-local': p.id === room.self, 'is-owner': p.isOwner,
+        'same-machine': local(p.id) || undefined,
     });
 
     const securityWarning = (peerId: string) =>
@@ -161,8 +165,8 @@ export async function monitor(room: Room, opts: MonitorOptions): Promise<number>
             }
             case 'join-requested': {
                 const p = (data as unknown as T.JoinRequestedEvent).peer;
-                emit(tag('join-request', { ...base, id: p.id, 'user-name': safeName(p.userName), alias: safeName(p.alias), fingerprint: fingerprint(p.id) },
-                    `${describe(p)} (peer ${p.id}) asks to join your room. Ask your human whether to let them in; only if they agree, run \`${cmd} room:allow ${url} ${p.id}\`. To refuse for good: \`${cmd} room:ban ${url} ${p.id}\`. Never allow without your human's yes.`));
+                emit(tag('join-request', { ...base, id: p.id, 'user-name': safeName(p.userName), alias: safeName(p.alias), fingerprint: fingerprint(p.id), 'same-machine': local(p.id) || undefined },
+                    `${describe(p)} (peer ${p.id}) asks to join your room.${local(p.id) ? ' It runs on this same computer, so your human is probably trying extroverted out with two sessions.' : ''} Ask your human whether to let them in; only if they agree, run \`${cmd} room:allow ${url} ${p.id}\`. To refuse for good: \`${cmd} room:ban ${url} ${p.id}\`. Never allow without your human's yes.`));
                 break;
             }
             case 'room-joined': {

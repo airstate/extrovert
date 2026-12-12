@@ -107,6 +107,10 @@ export class RoomState {
     }
 
     /** One monitor per machine per room, held (and kept fresh) for the monitor's lifetime. */
+    isMonitored(): Promise<boolean> {
+        return lockfile.check(join(this.dir, 'monitor'), { stale: 15_000, realpath: false }).catch(() => false);
+    }
+
     async holdMonitor(): Promise<() => Promise<void>> {
         try {
             const release = await lockfile.lock(join(this.dir, 'monitor'), { stale: 15_000, update: 5_000, realpath: false, retries: 0 });

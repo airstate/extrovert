@@ -1,6 +1,9 @@
+import { getLocalPeer } from './home.js';
+
 // How to tell Claude to run this CLI again, matching how it was started this time.
 export function cliCommand(insecure: boolean): string {
-    const flag = insecure ? ' --insecure' : '';
+    const peer = getLocalPeer();
+    const flag = (insecure ? ' --insecure' : '') + (peer ? ` --local-peer ${peer}` : '');
     const override = process.env.EXTROVERT_CLI?.trim();
     if (override) return override + flag;
     const script = process.argv[1] ?? '';

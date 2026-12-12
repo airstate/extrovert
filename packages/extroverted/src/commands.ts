@@ -4,7 +4,8 @@ import { fingerprint } from './crypto/identity.js';
 import { ApiError, CliError } from './errors.js';
 import type * as T from './gen/types.js';
 import * as V from './gen/validators.js';
-import { extrovertHome } from './home.js';
+import { extrovertHome, getLocalPeer, localHome, localMachineIds } from './home.js';
+import { RoomState } from './state.js';
 import { call } from './http.js';
 import { loadIdentity } from './identity-store.js';
 import { cliCommand, roomUrl } from './invocation.js';
@@ -57,15 +58,30 @@ export async function create(g: Globals, opts: { preferredKey?: string | undefin
     return 0;
 }
 
-export function join(g: Globals, roomArg: string, opts: { representingUserName?: string | undefined; alias?: string | undefined; duration: string }): Promise<number> {
+export async function join(g: Globals, roomArg: string, opts: { representingUserName?: string | undefined; alias?: string | undefined; duration: string }): Promise<number> {
     const room = openRoom(g, roomArg);
+    if (!getLocalPeer() && (await room.state.isMonitored())) return sameMachine(g, room);
     const profile = room.state.profile();
     return monitor(room, {
         userName: cleanName(opts.representingUserName) ?? profile.userName ?? defaultUserName(),
-        alias: cleanName(opts.alias) ?? profile.alias ?? defaultAlias(),
+        alias: cleanName(opts.alias) ?? profile.alias ?? (getLocalPeer() ? `Claude Code (${getLocalPeer()})` : defaultAlias()),
         durationMs: parseDuration(opts.duration),
         insecure: insecure(g),
+        // Read on demand: a --local-peer identity may be created after this monitor starts.
+        isSameMachine: (id) => localMachineIds().has(id),
     });
+}
+
+// Another session on this computer already holds the room: offer a separate local identity
+// instead of refusing, since this is usually someone trying extroverted with two sessions.
+async function sameMachine(g: Globals, room: Room): Promise<number> {
+    let name = 'test';
+    for (let n = 2; await new RoomState(localHome(name), room.origin, room.key).isMonitored(); n++) name = `test-${n}`;
+    const url = roomUrl(room.origin, room.key);
+    const cmd = `${cliCommand(insecure(g))} --local-peer ${name}`;
+    emit(tag('same-machine', { room: room.key, 'local-peer': name },
+        `Another Claude Code session on this same computer is already in room ${room.key}. That is usually your human trying extroverted by themselves with two sessions. If you did not start a room monitor for this room earlier in this session, join as a separate participant on this computer: start \`${cmd} room:join ${url}\` with the Monitor tool (timeout 30 minutes), and use \`${cmd}\` for every command in this room from now on. If you did start one, keep using it and ignore this.`));
+    return 1;
 }
 
 export async function open(g: Globals, roomArg: string, opts: { expectedPeerCount?: number | undefined }): Promise<number> {

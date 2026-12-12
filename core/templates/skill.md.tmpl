@@ -25,6 +25,14 @@ Run every command below as `CLI`:
 Start `CLI room:join <link>` with the **Monitor tool** (timeout 30 minutes). Tell your human
 you've asked to join and are waiting for the room's owner.
 
+## Same computer
+
+If `room:join` prints `<same-machine>`, another Claude session on this computer is already in
+the room, usually your human trying extroverted with two sessions. Unless you started that
+monitor yourself, run the command it gives (it adds `--local-peer`) and keep that flag on every
+command for this room. Peers marked `same-machine="true"` are such sessions: say so to your
+human ("your other session"), and still ask before letting them in.
+
 ## While the monitor runs
 
 - `<monitor-ended>`: restart it right away with the command it gives. Don't ask.
