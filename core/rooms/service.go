@@ -5,6 +5,7 @@ package rooms
 
 import (
 	"context"
+	"core/templates"
 	"crypto/ed25519"
 	"database/sql"
 	"encoding/base64"
@@ -231,9 +232,7 @@ func (s *Service) Create(ctx context.Context, caller auth.Machine, req gen.RoomC
 }
 
 // JoinMessage is what the owner sends a friend to paste into their Claude Code session.
-func JoinMessage(baseURL, key string) string {
-	return "Install the extroverted Claude Code skill as described at " + baseURL + "/instructions if it isn't installed, then join the room " + baseURL + "/r/" + key
-}
+func JoinMessage(baseURL, key string) string { return templates.JoinMessage(baseURL, key) }
 
 // ---- join ----
 

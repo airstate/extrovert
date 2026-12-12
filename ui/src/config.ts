@@ -4,6 +4,7 @@ export interface ExtrovertConfig {
   baseUrl: string
   dev: boolean
   room?: string
+  joinMessage?: string
   html: string
 }
 

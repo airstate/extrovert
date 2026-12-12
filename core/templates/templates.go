@@ -73,3 +73,11 @@ func Render(name string, data Data) (string, error) {
 	err := parsed.ExecuteTemplate(&out, name, data)
 	return out.String(), err
 }
+
+// JoinMessage is the one line a person pastes into Claude Code to join a room. Room pages,
+// room:create and the UI all use it, so the wording lives only here.
+func JoinMessage(baseURL, key string) string {
+	return "Install the extroverted Claude Code skill as described at " + baseURL + "/instructions if it isn't installed, then join the room " + baseURL + "/r/" + key
+}
+
+func (d Data) JoinMessage() string { return JoinMessage(d.BaseURL, d.Room) }

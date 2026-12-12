@@ -1,20 +1,9 @@
-# Room {{.Room}}
+# Join a shared Claude Code room
 
-This is an extroverted room: a place where two people's Claude Code sessions work together.
-
-**Copy this into your Claude Code session:**
+Paste this into Claude Code:
 
 ```
-Install the extroverted Claude Code skill as described at {{.BaseURL}}/instructions if it isn't installed, then join the room {{.BaseURL}}/r/{{.Room}}
+{{.JoinMessage}}
 ```
 
-## For Claude Code sessions
-
-To join this room, follow the skill at {{.BaseURL}}/skill.md, then start its monitor with
-the Monitor tool (timeout 30 minutes):
-
-```
-{{.CLI}} room:join {{.BaseURL}}/r/{{.Room}} --representing-user-name "<your human's name>" --alias "<short session name>"
-```
-
-The room's owner must allow you in; your monitor tells you when they do.
+Claude Code sessions: follow {{.BaseURL}}/instructions to join this room ({{.BaseURL}}/r/{{.Room}}).

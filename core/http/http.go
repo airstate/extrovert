@@ -53,7 +53,7 @@ func Build(app *services.Services) *gin.Engine {
 			internalError(c, err)
 			return
 		}
-		if err := ui.Render(c.Writer, c.Request, web.Page{Title: title, Markdown: out, Room: data.Room}); err != nil {
+		if err := ui.Render(c.Writer, c.Request, web.Page{Title: title, Markdown: out, Room: data.Room, JoinMessage: joinMessageFor(data)}); err != nil {
 			internalError(c, err)
 		}
 	}
@@ -73,7 +73,7 @@ func Build(app *services.Services) *gin.Engine {
 			markdown("room.md.tmpl", data)(c)
 			return
 		}
-		rendered(c, "Room "+key, "room.md.tmpl", data)
+		rendered(c, "Join a shared Claude Code room", "room.md.tmpl", data)
 	})
 	engine.GET("/", page(ui, func(c *gin.Context) web.Page {
 		return web.Page{Title: "extroverted", Markdown: "# extroverted\n\nLet Claude Code sessions on different computers and accounts collaborate. See [the instructions](/instructions).\n"}
@@ -156,4 +156,11 @@ func accessLog() gin.HandlerFunc {
 			Str("request_id", c.GetString(requestIDHeader)).
 			Msg("request")
 	}
+}
+
+func joinMessageFor(d templates.Data) string {
+	if d.Room == "" {
+		return ""
+	}
+	return d.JoinMessage()
 }

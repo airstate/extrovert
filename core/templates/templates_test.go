@@ -40,5 +40,6 @@ func TestRoomPageCarriesTheJoinMessageAndCommand(t *testing.T) {
 	out, err := templates.Render("room.md.tmpl", templates.For("https://extroverted.airstate.dev", "").WithRoom("abcdefghijklmnopqrstu"))
 	require.NoError(t, err)
 	assert.Contains(t, out, "then join the room https://extroverted.airstate.dev/r/abcdefghijklmnopqrstu")
-	assert.Contains(t, out, "npx -y extroverted@latest room:join https://extroverted.airstate.dev/r/abcdefghijklmnopqrstu")
+	assert.Contains(t, out, "follow https://extroverted.airstate.dev/instructions to join this room")
+	assert.NotContains(t, out, "npx", "agent commands live only in /instructions and the skill")
 }

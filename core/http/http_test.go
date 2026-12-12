@@ -78,8 +78,8 @@ func TestAgentReadableRoutes(t *testing.T) {
 	for path, want := range map[string]string{
 		"/skill.md":                   "name: extroverted",
 		"/instructions.md":            "# Join an extroverted room",
-		"/r/abcdefghijklmnopqrstu.md": "room:join http://localhost:8080/r/abcdefghijklmnopqrstu",
-		"/r/abcdefghijklmnopqrstu":    "<h1>Room abcdefghijklmnopqrstu</h1>",
+		"/r/abcdefghijklmnopqrstu.md": "then join the room http://localhost:8080/r/abcdefghijklmnopqrstu",
+		"/r/abcdefghijklmnopqrstu":    "<h1>Join a shared Claude Code room</h1>",
 		"/instructions":               "<h1>Join an extroverted room</h1>",
 	} {
 		recorder := get(t, app, path)
