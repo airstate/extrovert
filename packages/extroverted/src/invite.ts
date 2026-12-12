@@ -1,7 +1,7 @@
 /** Claude Code sets this; "cli" is the terminal, where a monospace box lines up. */
 export const inTerminal = (env: NodeJS.ProcessEnv = process.env): boolean => (env.CLAUDE_CODE_ENTRYPOINT ?? 'cli') === 'cli';
 
-const joinLine = (url: string) => `ask your claude to join by curling ${url}`;
+const joinLine = (url: string) => `ask your claude to "join by curling ${url}"`;
 
 /**
  * The join line Claude shows its human after room:create: boxed in a terminal, a markdown
