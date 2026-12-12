@@ -33,7 +33,7 @@ func get(t *testing.T, app *services.Services, path string) *httptest.ResponseRe
 func TestLandingPageIsServerRendered(t *testing.T) {
 	recorder := get(t, newApp(t), "/")
 	require.Equal(t, nethttp.StatusOK, recorder.Code)
-	assert.Contains(t, recorder.Body.String(), "<h1>extroverted</h1>")
+	assert.Contains(t, recorder.Body.String(), "<h1>Extrovert</h1>")
 }
 
 func TestHealth(t *testing.T) {
