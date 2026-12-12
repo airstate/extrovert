@@ -4,9 +4,11 @@ package api
 
 import (
 	"bytes"
+	"cmp"
 	"embed"
 	"fmt"
 	"io/fs"
+	"slices"
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -85,6 +87,10 @@ func (v *Validator) Validate(rel string, raw []byte) ([]Problem, error) {
 	}
 	var problems []Problem
 	collect(verr, &problems)
+	// The validator's cause order varies between runs; clients and tests get a stable one.
+	slices.SortFunc(problems, func(a, b Problem) int {
+		return cmp.Or(strings.Compare(a.Pointer, b.Pointer), strings.Compare(a.Keyword, b.Keyword))
+	})
 	return problems, nil
 }
 
