@@ -41,10 +41,20 @@ services:
       - type: bind
         source: .
         target: /app
-      # Linux node_modules stay off the host's (macOS) tree.
+      # Linux node_modules (root and every workspace package) stay off the host's macOS
+      # tree; otherwise the container's install rewrites the host's symlinks.
       - type: volume
         source: node-modules
         target: /app/node_modules
+      - type: volume
+        source: node-modules-ui
+        target: /app/ui/node_modules
+      - type: volume
+        source: node-modules-extroverted
+        target: /app/packages/extroverted/node_modules
+      - type: volume
+        source: node-modules-schema-gen
+        target: /app/tools/schema-gen/node_modules
       - type: volume
         source: pnpm-store
         target: /pnpm-store
@@ -57,6 +67,9 @@ services:
 
 volumes:
   node-modules:
+  node-modules-ui:
+  node-modules-extroverted:
+  node-modules-schema-gen:
   pnpm-store:
   gocache:
   data:

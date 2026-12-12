@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { b64u, base32lower, canonicalOrigin, fromB64u, hex, lp } from './encode.js';
 import { fingerprint, httpSigningBytes, identityFromSecret, sign, verify } from './identity.js';
 import { type Context, createOffer, KxError, newPair, type PairState, receiveOffer, transcriptHash, kxSigningBytes } from './kx.js';
-import { messageAad, open, RatchetError, seal, step } from './ratchet.js';
+import { type Envelope, messageAad, open, RatchetError, seal, step } from './ratchet.js';
 
 const seed = (label: string) => sha256(new TextEncoder().encode(label));
 const alice = identityFromSecret(seed('alice'));
@@ -151,7 +151,7 @@ describe('ratchet', () => {
 
     it('handles out-of-order delivery and reports gaps', () => {
         let { a, b } = establish();
-        const envs = [];
+        const envs: Envelope[] = [];
         for (const word of ['one', 'two', 'three']) {
             const s = seal(ctxA, a, text(word));
             a = s.pair;
