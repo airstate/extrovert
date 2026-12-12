@@ -1,0 +1,33 @@
+{
+    "$schema": "https://raw.githubusercontent.com/airstate/ravelrepo/v0.1.2/ravel.schema.json",
+
+    "tasks": {
+        // Inputs are named so a _test.go edit rebuilds nothing; Go's own build cache
+        // does the real work, so the entry stays local. The toolchain is fingerprinted
+        // so a Go bump rebuilds.
+        "@extrovert/core#build:no-check": {
+            "inputs": [
+                "**/*.go",
+                "!**/*_test.go",
+                "db/migrations/**",
+                "go.mod",
+                "go.sum",
+                "!tmp/**"
+            ],
+            "outputs": ["tmp/extrovert"],
+            "env": ["GOFLAGS", "CGO_ENABLED", "GOWORK"],
+            "fingerprint": ["go version"],
+            "cache": "local"
+        },
+
+        // swap keeps the old server serving until the rebuild succeeds.
+        "@extrovert/core#dev": {
+            "dependsOn": ["build:no-check"],
+            "persistent": true,
+            "restart": "swap"
+        },
+
+        "@extrovert/core#test": {},
+        "@extrovert/core#vet": {}
+    }
+}

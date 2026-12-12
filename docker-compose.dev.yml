@@ -1,0 +1,44 @@
+services:
+  core:
+    build:
+      context: ./core
+      dockerfile: Dockerfile-dev
+
+    # ravel finds pnpm-workspace.yaml + ravel.json by walking up from core/.
+    working_dir: /app/core
+
+    environment:
+      PORT: "${PORT:-8080}"
+      LOG_LEVEL: "${LOG_LEVEL:-debug}"
+
+      # extrovert.db is found or created here on boot; persisted in the data volume.
+      EXTROVERT_PERSISTENCE_DIR: /data
+
+      # Persist Go module + build caches so deps download and compile once.
+      GOMODCACHE: /gocache/mod
+      GOCACHE: /gocache/build
+
+    # An init reaps zombies; ravel would otherwise be PID 1.
+    init: true
+
+    # Above SHUTDOWN_GRACE (10s default), so the server drains before Docker kills it.
+    stop_grace_period: 15s
+
+    ports:
+      - "${PORT:-8080}:${PORT:-8080}"
+
+    volumes:
+      # The whole repo, so ravel sees the workspace root.
+      - type: bind
+        source: .
+        target: /app
+      - type: volume
+        source: gocache
+        target: /gocache
+      - type: volume
+        source: data
+        target: /data
+
+volumes:
+  gocache:
+  data:

@@ -1,0 +1,11 @@
+{
+    "name": "@extrovert/core",
+    "private": true,
+    "scripts": {
+        "build:no-check": "go build -o tmp/extrovert .",
+        "dev": "exec ./tmp/extrovert serve",
+        "test": "go test -race ./...",
+        "vet": "go vet ./...",
+        "gen:db": "go run ./db/gen"
+    }
+}

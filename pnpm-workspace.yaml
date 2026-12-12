@@ -1,0 +1,4 @@
+# ravel's workspace marker: it reads package scripts from these packages. pnpm itself
+# is never needed to build or run anything.
+packages:
+    - core

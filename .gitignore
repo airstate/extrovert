@@ -1,0 +1,16 @@
+# macOS junk
+.DS_Store
+
+# JetBrains IDE
+.idea/
+.env
+
+# ravel state and its pinned-binary cache
+.ravel/
+.ravel-cache/
+node_modules/
+
+# Local build output and the default persistence dir
+core/tmp/
+core/data/
+/data

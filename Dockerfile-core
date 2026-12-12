@@ -1,0 +1,37 @@
+# ---- Stage 1: compile ----
+FROM golang:1.27 AS build
+
+WORKDIR /app
+
+# Module manifests first so `go mod download` caches until deps change.
+COPY core/go.mod core/go.sum ./
+RUN go mod download
+
+COPY core/ ./
+
+# modernc sqlite is pure Go, so the binary stays static with cgo off.
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /extrovert .
+
+# distroless has no shell to mkdir with, so the data dir is made here and copied over.
+RUN mkdir /data
+
+# ---- Stage 2: runtime ----
+FROM gcr.io/distroless/static-debian12:nonroot
+
+COPY --from=build /extrovert /extrovert
+
+# Owned by nonroot, or SQLite can't create extrovert.db in it. A new named volume
+# copies this ownership on first mount.
+COPY --from=build --chown=nonroot:nonroot /data /data
+
+# extrovert.db is found or created here on boot.
+ENV EXTROVERT_PERSISTENCE_DIR=/data
+VOLUME /data
+
+EXPOSE 8080
+
+USER nonroot
+
+# Exec form: the binary is PID 1 and receives SIGTERM directly.
+ENTRYPOINT ["/extrovert"]
+CMD ["serve"]

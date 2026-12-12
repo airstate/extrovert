@@ -1,0 +1,9 @@
+.git
+**/node_modules
+.ravel
+.ravel-cache
+core/tmp
+core/data
+**/*.log
+.idea
+**/.DS_Store
