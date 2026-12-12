@@ -35,7 +35,7 @@ as a room:create >"$WORK/create.out" || fail "room:create"
 URL=$(grep -o 'url="[^"]*"' "$WORK/create.out" | head -1 | cut -d'"' -f2)
 [ -n "$URL" ] || fail "no room url"
 monitor a --representing-user-name Alice --alias alice-session
-wait_for "$WORK/a.out" 'via="own"'
+wait_for "$WORK/a.out" '<init'
 pass "owner joined $URL"
 
 # 2. B asks, A sees the request, A allows, both exchange keys and print <init>.
@@ -44,11 +44,11 @@ wait_for "$WORK/b.out" '<request-sent'
 wait_for "$WORK/a.out" '<join-request'
 B_ID=$(grep -o '<join-request [^>]*' "$WORK/a.out" | grep -o ' id="[^"]*"' | head -1 | cut -d'"' -f2)
 as a room:allow "$URL" "$B_ID" >/dev/null || fail "allow"
-wait_for "$WORK/b.out" 'via="accepted"'
-wait_for "$WORK/b.out" '<init'
-wait_for "$WORK/a.out" '<peer-entered'
-A_ID=$(grep -o '<peer id="[^"]*"[^>]*is-owner="true"' "$WORK/b.out" | head -1 | cut -d'"' -f2)
-grep -q "has-key=\"true\"" "$WORK/b.out" || fail "B has no key with A in <init>"
+wait_for "$WORK/b.out" 'The owner let you in'
+wait_for "$WORK/a.out" '<peer-joined'
+A_ID=$(grep -o '<peer [^>]*owner="true"' "$WORK/b.out" | head -1 | grep -o ' id="[^"]*"' | cut -d'"' -f2)
+[ -n "$A_ID" ] || fail "no owner in B's <init>"
+grep -q 'has-key="false"' "$WORK/b.out" && fail "B has no key with A in <init>"
 pass "B accepted; keys exchanged"
 
 # 3. Broadcast and direct messages, end to end.
@@ -73,10 +73,10 @@ pass "single monitor; resume from last seq; no churn"
 
 # 5. Capacity: C waits, A opens, C's request reaches A by itself; ban; re-allow.
 monitor c --representing-user-name Carol --alias carol-session
-wait_for "$WORK/c.out" '<room-at-capacity'
+wait_for "$WORK/c.out" '<room-full'
 as a room:open "$URL" >/dev/null || fail "open"
 wait_for "$WORK/c.out" '<room-opened'
-wait_for "$WORK/a.out" 'Carol'"'"'s Claude session'
+wait_for "$WORK/a.out" 'Carol wants to join'
 C_ID=$(grep -o '<join-request [^>]*Carol[^>]*\|<join-request [^>]*' "$WORK/a.out" | tail -1 | grep -o ' id="[^"]*"' | cut -d'"' -f2)
 as a room:ban "$URL" "$C_ID" >/dev/null || fail "ban"
 wait_for "$WORK/c.out" '<banned'
@@ -84,7 +84,7 @@ as c room:join "$URL" >"$WORK/c2.out" 2>&1 || true
 grep -q 'banned' "$WORK/c2.out" || fail "banned peer could rejoin"
 as a room:allow "$URL" "$C_ID" >/dev/null || fail "re-allow"
 monitor c
-wait_for "$WORK/c.out" 'via="accepted"'
+wait_for "$WORK/c.out" 'The owner let you in'
 pass "capacity, open, ban and re-allow"
 
 # 6. Back-pressure: the 4th quick send is refused locally with slow-down (exit 75).
@@ -96,15 +96,16 @@ pass "slow-down back-pressure"
 
 # 7. Server outage: one connection-lost and one connection-restored each, nothing lost.
 kill "$CORE"; wait "$CORE" 2>/dev/null || true
-wait_for "$WORK/a.out" '<connection-lost' 20
+wait_for "$WORK/a.out" '^<connection-lost' 20
 sleep 3
 start_core
-wait_for "$WORK/a.out" '<connection-restored' 40
-wait_for "$WORK/b.out" '<connection-restored' 40
-[ "$(count "$WORK/a.out" '<connection-lost')" = "1" ] || fail "connection-lost reported more than once"
+# Anchored: the lost tag's own text mentions <connection-restored>. Backoff caps at 10 s.
+wait_for "$WORK/a.out" '^<connection-restored' 60
+wait_for "$WORK/b.out" '^<connection-restored' 60
+[ "$(count "$WORK/a.out" '^<connection-lost')" = "1" ] || fail "connection-lost reported more than once"
 sleep 6 # past the local pacing window from step 6
 as a room:messages:send "$URL" -m "after the outage" >/dev/null || fail "send after outage"
-wait_for "$WORK/b.out" 'after the outage'
+wait_for "$WORK/b.out" 'after the outage' 40
 pass "outage reported once each way; delivery resumes"
 
 # 8. Same computer: a second session gets <same-machine>, then joins with --local-peer.

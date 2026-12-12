@@ -34,7 +34,7 @@ export async function runStream(opts: StreamOptions): Promise<void> {
     const watchdogMs = opts.watchdogMs ?? 45_000;
     const lostAfterMs = opts.lostAfterMs ?? 5_000;
     const base = opts.backoffBaseMs ?? 500;
-    const max = opts.backoffMaxMs ?? 30_000;
+    const max = opts.backoffMaxMs ?? 10_000;
     const doFetch = opts.session.fetch ?? globalThis.fetch;
 
     let lastEventId = opts.lastEventId;

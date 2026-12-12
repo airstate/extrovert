@@ -19,7 +19,7 @@ import (
 const (
 	probeTimeout = 3 * time.Second
 	// PresenceGrace hides monitor restarts: a member counts as gone only after this long offline.
-	PresenceGrace = 90 * time.Second
+	PresenceGrace = 10 * time.Second
 )
 
 type Services struct {
