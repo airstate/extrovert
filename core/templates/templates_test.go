@@ -40,4 +40,5 @@ func TestRoomPageCarriesTheJoinLineForPeopleAndTheCommandForAgents(t *testing.T)
 	require.NoError(t, err)
 	assert.Contains(t, out, "join this room by curling https://extroverted.airstate.dev/r/abcdefghijklmnopqrstu")
 	assert.Contains(t, out, "npx -y extroverted@latest room:join https://extroverted.airstate.dev/r/abcdefghijklmnopqrstu")
+	assert.Contains(t, out, "✳️ Do you want this session to join the collab room at")
 }

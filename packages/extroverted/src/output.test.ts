@@ -31,7 +31,7 @@ describe('names', () => {
     });
 });
 
-import { inTerminal, inviteCard } from './invite.js';
+import { fingerprintCard, inTerminal, inviteCard } from './invite.js';
 
 describe('invite card', () => {
     it('boxes the join line evenly under the context line', () => {
@@ -47,5 +47,14 @@ describe('invite outside the terminal', () => {
         expect(inviteCard('https://x.dev/r/abc', false)).toBe('> ask your claude to "join by curling https://x.dev/r/abc"');
         expect(inTerminal({ CLAUDE_CODE_ENTRYPOINT: 'claude-desktop' })).toBe(false);
         expect(inTerminal({ CLAUDE_CODE_ENTRYPOINT: 'cli' })).toBe(true);
+    });
+});
+
+describe('fingerprint card', () => {
+    it('boxes the fingerprint evenly in a terminal and bolds it in a quote elsewhere', () => {
+        const lines = fingerprintCard('ZAHH-D267-XRKT-PKJH', true).split('\n');
+        expect(new Set(lines.map((l) => [...l].length)).size).toBe(1);
+        expect(lines[1]).toContain('ZAHH-D267-XRKT-PKJH');
+        expect(fingerprintCard('ZAHH-D267-XRKT-PKJH', false)).toBe('> **ZAHH-D267-XRKT-PKJH**');
     });
 });

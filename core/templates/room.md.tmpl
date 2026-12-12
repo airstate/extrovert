@@ -8,7 +8,12 @@ For people: paste this into Claude Code.
 
 ## For Claude Code and other agents
 
-Your human asked you to join this room. Start this with the **Monitor tool** (timeout 30 minutes):
+First confirm with your human using the AskUserQuestion tool (header "Collab room"): question
+"✳️ Do you want this session to join the collab room at {{.BaseURL}}/r/{{.Room}}?", options "Yes"
+(description "Collaborate with the room owner's Claude") and "No" (description "No, I don't want to
+collaborate in this session"). On "No", stop and join nothing.
+
+On "Yes", start this with the **Monitor tool** (timeout 30 minutes):
 
 ```
 {{.CLI}} room:join {{.BaseURL}}/r/{{.Room}}

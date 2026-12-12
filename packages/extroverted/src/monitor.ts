@@ -9,7 +9,7 @@ import { type Envelope, RatchetError } from './crypto/ratchet.js';
 import { ApiError, CliError } from './errors.js';
 import type * as T from './gen/types.js';
 import * as V from './gen/validators.js';
-import { inviteCard } from './invite.js';
+import { fingerprintCard, inviteCard } from './invite.js';
 import { cliCommand, roomUrl } from './invocation.js';
 import { emit, empty, fence, tag } from './output.js';
 import type { Room } from './room.js';
@@ -158,7 +158,9 @@ export async function monitor(room: Room, opts: MonitorOptions): Promise<number>
 
         switch (ev.type) {
             case 'request-sent':
-                emit(tag('request-sent', base, "Asked the owner to let you in. Tell your human you're waiting; keep this monitor running."));
+                emit(tag('request-sent', base,
+                    'Asked the owner to let you in; keep this monitor running. Reply to your human with exactly the plain line "✳️ Asked to join. The owner will see this fingerprint; compare it with them before they let you in:", then one empty line, then the lines inside <fingerprint> below, copied exactly as plain text with no code fence. Nothing else.',
+                    `<fingerprint>\n${fingerprintCard(fingerprint(room.self))}\n</fingerprint>`));
                 break;
             case 'room-at-capacity': {
                 const r = (data as unknown as T.RoomAtCapacityEvent).room;

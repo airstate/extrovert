@@ -8,13 +8,21 @@ const joinLine = (url: string) => `ask your claude to "join by curling ${url}"`;
  * quote elsewhere (Claude Desktop renders replies in a proportional font, which breaks the box).
  */
 export function inviteCard(url: string, terminal = inTerminal()): string {
-    const join = joinLine(url);
-    if (!terminal) return `> ${join}`;
-    const inner = join.length + 2;
-    const title = '─ extroverted ';
+    return card('extroverted', joinLine(url), terminal);
+}
+
+/** This machine's fingerprint, for the joining human to compare with what the owner is shown. */
+export function fingerprintCard(fingerprint: string, terminal = inTerminal()): string {
+    return card('your fingerprint', fingerprint, terminal, true);
+}
+
+function card(title: string, line: string, terminal: boolean, bold = false): string {
+    if (!terminal) return `> ${bold ? `**${line}**` : line}`;
+    const head = `─ ${title} `;
+    const inner = Math.max(line.length, head.length) + 2;
     return [
-        `╭${title}${'─'.repeat(inner - title.length)}╮`,
-        `│ ${join} │`,
+        `╭${head}${'─'.repeat(inner - head.length)}╮`,
+        `│ ${line.padEnd(inner - 2)} │`,
         `╰${'─'.repeat(inner)}╯`,
     ].join('\n');
 }
