@@ -17,6 +17,9 @@ var files embed.FS
 
 var parsed = template.Must(template.ParseFS(files, "*.tmpl"))
 
+// HostedBaseURL is the public Extrovert server, which the CLI uses by default.
+const HostedBaseURL = "https://extroverted.airstate.dev"
+
 // ProductionCLI is what published text tells agents to run.
 const ProductionCLI = "npx -y extroverted@latest"
 
@@ -40,6 +43,10 @@ func For(baseURL, devCLI string) Data {
 	if devCLI != "" {
 		// Pin the server: without it the CLI defaults to production (room:create has no URL to go by).
 		return Data{BaseURL: baseURL, CLI: devCLI + " --server " + baseURL, Dev: true}
+	}
+	if baseURL != HostedBaseURL {
+		// A self-hosted server: room:create has no URL to go by, so name the server.
+		return Data{BaseURL: baseURL, CLI: ProductionCLI + " --server " + baseURL}
 	}
 	return Data{BaseURL: baseURL, CLI: ProductionCLI}
 }

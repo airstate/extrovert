@@ -39,6 +39,12 @@ func TestAgentNoteAppearsOnlyInTheAgentSectionOfEveryPage(t *testing.T) {
 	assert.NotContains(t, out, "product name")
 }
 
+func TestSelfHostedPagesPinTheCLIToThatServer(t *testing.T) {
+	out, err := templates.Render("home.md.tmpl", templates.For("https://rooms.example.com", ""))
+	require.NoError(t, err)
+	assert.Contains(t, out, "npx -y extroverted@latest --server https://rooms.example.com room:create")
+}
+
 func TestDevPagesUseTheLocalCLIPinnedToTheDevServer(t *testing.T) {
 	data := templates.For("http://localhost:8080", "node /repo/packages/extroverted/dist/cli.js --insecure")
 	assert.Equal(t, "curl localhost:8080 and create a room", data.CreateMessage())
