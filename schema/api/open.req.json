@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/api/open.req.json",
+  "title": "OpenRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "expectedPeerCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 15
+    }
+  }
+}

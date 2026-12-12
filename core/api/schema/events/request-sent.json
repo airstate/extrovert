@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/events/request-sent.json",
+  "title": "RequestSentEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "room": {
+      "$ref": "../common/room-info.json"
+    }
+  },
+  "required": [
+    "room"
+  ]
+}

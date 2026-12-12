@@ -5,7 +5,14 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "preferredKey": { "type": "string", "pattern": "^[a-z0-9-]{12,64}$" },
-    "maxParticipantCount": { "type": "integer", "minimum": 2, "maximum": 16 }
+    "preferredKey": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{12,64}$"
+    },
+    "maxParticipantCount": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 16
+    }
   }
 }

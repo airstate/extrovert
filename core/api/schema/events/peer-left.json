@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/events/peer-left.json",
+  "title": "PeerLeftEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z2-7]{26}$"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "left",
+        "banned",
+        "timeout"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "reason"
+  ]
+}

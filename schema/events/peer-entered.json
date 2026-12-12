@@ -4,6 +4,12 @@
   "title": "PeerEnteredEvent",
   "type": "object",
   "additionalProperties": false,
-  "required": ["peer"],
-  "properties": { "peer": { "$ref": "../common/peer-info.json" } }
+  "properties": {
+    "peer": {
+      "$ref": "../common/peer-info.json"
+    }
+  },
+  "required": [
+    "peer"
+  ]
 }

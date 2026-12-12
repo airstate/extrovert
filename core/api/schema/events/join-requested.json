@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/events/join-requested.json",
+  "title": "JoinRequestedEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "peer": {
+      "$ref": "../common/peer-info.json"
+    }
+  },
+  "required": [
+    "peer"
+  ]
+}

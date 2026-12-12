@@ -61,3 +61,26 @@ Times are for `--help` on macOS against `extroverted@0.1.4` from the registry, c
   tarball, so release candidates get tested from the registry under the `next` dist-tag.
 - With a read-only `$HOME`, npx fails inside npm itself (EACCES on its cache) before our code runs. The CLI only needs
   a clear error when `EXTROVERT_HOME` isn't writable.
+
+## S6 — UI embed, server-rendered content, dev proxy (pass)
+
+- Go renders page markdown with goldmark and injects it into `index.html`, at `<!--extrovert:ssr-->` and as
+  `window.__EXTROVERT__`. React (Vite 8, Tailwind 4, wouter, shadcn/ui) mounts over it.
+- **Production** (`Dockerfile-core` has a node stage that builds the UI into `core/web/dist`, which gets embedded):
+  - `curl` on `/r/<key>` with no JS shows the heading, the command and the copyable join message.
+  - A Claude Code WebFetch of `https://extroverted.airstate.dev/r/webfetch-probe` read the heading, the command and
+    the full join message with production URLs, and reported "plain server HTML, not an unrendered JavaScript shell".
+  - The fetching agent treated the join message as something to suggest, not to act on. That's the correct
+    behavior; the skill and `/instructions` act only when the human pastes the message.
+- **Dev:** one `mono` container runs a single `rav watch dev` over core and the UI. Core fetches Vite's transformed
+  `index.html` and injects into it, and proxies modules and the HMR websocket.
+  - Vite's `hmr.path=/__vite_hmr` and `clientPort` point to core's published port.
+  - In Chrome, the console showed `[vite] connected` through core, and an edit hot-updated the page with no reload.
+- **Pitfalls found and fixed:**
+  - Goldmark drops raw HTML, so the copy box is a fenced block.
+  - Vite's `emptyOutDir` deletes `.gitkeep`; a plugin recreates it.
+  - Ravel rejects outputs outside a package, so `ui#build` uses `cache:false`.
+  - The container's pnpm install leaked its store into the repo and rewrote the host's per-package `node_modules`
+    symlinks. The fix gives the store and every workspace `node_modules` its own volume.
+- **CI's deploy smoke test passed against the old instance.** `railway up --ci` returned before the new build was
+  live. Phase 6 fix: `/health` reports the commit SHA, and CI waits for it.

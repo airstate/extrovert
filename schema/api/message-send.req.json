@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/api/message-send.req.json",
+  "title": "MessageSendRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "bid": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{21}$"
+    },
+    "envelopes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 15,
+      "items": {
+        "$ref": "../common/msg-envelope.json"
+      }
+    },
+    "to": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 15,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z2-7]{26}$"
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "bid",
+    "envelopes"
+  ]
+}

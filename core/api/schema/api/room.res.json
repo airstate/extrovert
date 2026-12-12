@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/api/room.res.json",
+  "title": "RoomResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "ok": {
+      "const": true
+    },
+    "room": {
+      "$ref": "../common/room-info.json"
+    }
+  },
+  "required": [
+    "ok",
+    "room"
+  ]
+}

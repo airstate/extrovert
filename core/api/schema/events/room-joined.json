@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/events/room-joined.json",
+  "title": "RoomJoinedEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "via": {
+      "type": "string",
+      "enum": [
+        "own",
+        "rejoined",
+        "accepted"
+      ]
+    },
+    "acceptedBy": {
+      "type": "string",
+      "pattern": "^[a-z2-7]{26}$"
+    },
+    "room": {
+      "$ref": "../common/room-info.json"
+    }
+  },
+  "required": [
+    "via",
+    "room"
+  ]
+}

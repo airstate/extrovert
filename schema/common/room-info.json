@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/common/room-info.json",
+  "title": "RoomInfo",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{12,64}$"
+    },
+    "url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "ownerId": {
+      "type": "string",
+      "pattern": "^[a-z2-7]{26}$"
+    },
+    "isOpen": {
+      "type": "boolean"
+    },
+    "memberCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "maxParticipants": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 16
+    }
+  },
+  "required": [
+    "key",
+    "url",
+    "ownerId",
+    "isOpen",
+    "memberCount",
+    "maxParticipants"
+  ]
+}

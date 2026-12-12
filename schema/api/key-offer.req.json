@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/api/key-offer.req.json",
+  "title": "KeyOfferRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "offer": {
+      "$ref": "../common/kx-offer.json"
+    }
+  },
+  "required": [
+    "offer"
+  ]
+}

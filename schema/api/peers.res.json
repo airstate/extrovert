@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/api/peers.res.json",
+  "title": "PeersResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "ok": {
+      "const": true
+    },
+    "peers": {
+      "type": "array",
+      "items": {
+        "$ref": "../common/peer-info.json"
+      }
+    }
+  },
+  "required": [
+    "ok",
+    "peers"
+  ]
+}

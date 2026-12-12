@@ -4,8 +4,50 @@ package gen
 
 import "time"
 
-// Every SSE event. 'data' is validated against events/<type>.json; there is no
-// oneOf so every generator can handle it.
+type BannedEvent map[string]interface{}
+
+type ErrorResponse struct {
+	// Error corresponds to the JSON schema field "error".
+	Error ErrorResponseError `json:"error"`
+
+	// Ok corresponds to the JSON schema field "ok".
+	Ok interface{} `json:"ok"`
+}
+
+type ErrorResponseError struct {
+	// Code corresponds to the JSON schema field "code".
+	Code ErrorResponseErrorCode `json:"code"`
+
+	// HighestEpoch corresponds to the JSON schema field "highestEpoch".
+	HighestEpoch *int `json:"highestEpoch,omitempty,omitzero"`
+
+	// Pointer corresponds to the JSON schema field "pointer".
+	Pointer *string `json:"pointer,omitempty,omitzero"`
+
+	// RetryAfterMs corresponds to the JSON schema field "retryAfterMs".
+	RetryAfterMs *int `json:"retryAfterMs,omitempty,omitzero"`
+}
+
+type ErrorResponseErrorCode string
+
+const ErrorResponseErrorCodeAtCapacity ErrorResponseErrorCode = "at_capacity"
+const ErrorResponseErrorCodeBanned ErrorResponseErrorCode = "banned"
+const ErrorResponseErrorCodeInternal ErrorResponseErrorCode = "internal"
+const ErrorResponseErrorCodeInvalidRequest ErrorResponseErrorCode = "invalid_request"
+const ErrorResponseErrorCodeMessageTooLarge ErrorResponseErrorCode = "message_too_large"
+const ErrorResponseErrorCodeNotFound ErrorResponseErrorCode = "not_found"
+const ErrorResponseErrorCodeNotMember ErrorResponseErrorCode = "not_member"
+const ErrorResponseErrorCodeNotOwner ErrorResponseErrorCode = "not_owner"
+const ErrorResponseErrorCodeRateLimited ErrorResponseErrorCode = "rate_limited"
+const ErrorResponseErrorCodeRoomClosed ErrorResponseErrorCode = "room_closed"
+const ErrorResponseErrorCodeRoomFull ErrorResponseErrorCode = "room_full"
+const ErrorResponseErrorCodeRoomKeyTaken ErrorResponseErrorCode = "room_key_taken"
+const ErrorResponseErrorCodeSlowDown ErrorResponseErrorCode = "slow_down"
+const ErrorResponseErrorCodeStaleEpoch ErrorResponseErrorCode = "stale_epoch"
+const ErrorResponseErrorCodeUnauthorized ErrorResponseErrorCode = "unauthorized"
+
+// Every SSE event. 'data' is validated against events/<type>.json (no oneOf, so
+// every generator handles it).
 type EventEnvelope struct {
 	// At corresponds to the JSON schema field "at".
 	At time.Time `json:"at"`
@@ -24,18 +66,130 @@ type EventEnvelopeData map[string]interface{}
 
 type EventEnvelopeType string
 
+const EventEnvelopeTypeBanned EventEnvelopeType = "banned"
+const EventEnvelopeTypeJoinRequested EventEnvelopeType = "join-requested"
+const EventEnvelopeTypeKxOffer EventEnvelopeType = "kx-offer"
 const EventEnvelopeTypeMessage EventEnvelopeType = "message"
 const EventEnvelopeTypePeerEntered EventEnvelopeType = "peer-entered"
+const EventEnvelopeTypePeerLeft EventEnvelopeType = "peer-left"
+const EventEnvelopeTypePeerUpdated EventEnvelopeType = "peer-updated"
+const EventEnvelopeTypeRequestSent EventEnvelopeType = "request-sent"
+const EventEnvelopeTypeRoomAtCapacity EventEnvelopeType = "room-at-capacity"
+const EventEnvelopeTypeRoomClosed EventEnvelopeType = "room-closed"
+const EventEnvelopeTypeRoomDeleted EventEnvelopeType = "room-deleted"
+const EventEnvelopeTypeRoomJoined EventEnvelopeType = "room-joined"
+const EventEnvelopeTypeRoomOpened EventEnvelopeType = "room-opened"
+
+type JoinRequest struct {
+	// Alias corresponds to the JSON schema field "alias".
+	Alias *string `json:"alias,omitempty,omitzero"`
+
+	// RepresentingUserName corresponds to the JSON schema field
+	// "representingUserName".
+	RepresentingUserName *string `json:"representingUserName,omitempty,omitzero"`
+}
+
+type JoinRequestedEvent struct {
+	// Peer corresponds to the JSON schema field "peer".
+	Peer PeerInfo `json:"peer"`
+}
+
+type JoinResponse struct {
+	// Ok corresponds to the JSON schema field "ok".
+	Ok interface{} `json:"ok"`
+
+	// Reason corresponds to the JSON schema field "reason".
+	Reason *JoinResponseReason `json:"reason,omitempty,omitzero"`
+
+	// Room corresponds to the JSON schema field "room".
+	Room RoomInfo `json:"room"`
+
+	// Self corresponds to the JSON schema field "self".
+	Self *PeerInfo `json:"self,omitempty,omitzero"`
+
+	// Status corresponds to the JSON schema field "status".
+	Status JoinResponseStatus `json:"status"`
+
+	// Via corresponds to the JSON schema field "via".
+	Via *JoinResponseVia `json:"via,omitempty,omitzero"`
+}
+
+type JoinResponseReason string
+
+const JoinResponseReasonAtCapacity JoinResponseReason = "at_capacity"
+const JoinResponseReasonClosed JoinResponseReason = "closed"
+
+type JoinResponseStatus string
+
+const JoinResponseStatusJoined JoinResponseStatus = "joined"
+const JoinResponseStatusRequested JoinResponseStatus = "requested"
+const JoinResponseStatusWaiting JoinResponseStatus = "waiting"
+
+type JoinResponseVia string
+
+const JoinResponseViaAccepted JoinResponseVia = "accepted"
+const JoinResponseViaOwn JoinResponseVia = "own"
+const JoinResponseViaRejoined JoinResponseVia = "rejoined"
+
+type KeyOfferRequest struct {
+	// Offer corresponds to the JSON schema field "offer".
+	Offer KxOffer `json:"offer"`
+}
+
+type KxOffer struct {
+	// Eph corresponds to the JSON schema field "eph".
+	Eph string `json:"eph"`
+
+	// Epoch corresponds to the JSON schema field "epoch".
+	Epoch int `json:"epoch"`
+
+	// From corresponds to the JSON schema field "from".
+	From string `json:"from"`
+
+	// Ik corresponds to the JSON schema field "ik".
+	Ik string `json:"ik"`
+
+	// Sig corresponds to the JSON schema field "sig".
+	Sig string `json:"sig"`
+
+	// To corresponds to the JSON schema field "to".
+	To string `json:"to"`
+
+	// V corresponds to the JSON schema field "v".
+	V int `json:"v"`
+}
+
+type KxOfferEvent struct {
+	// Offer corresponds to the JSON schema field "offer".
+	Offer KxOffer `json:"offer"`
+}
 
 type MessageEvent struct {
 	// Bid corresponds to the JSON schema field "bid".
 	Bid string `json:"bid"`
 
 	// Envelope corresponds to the JSON schema field "envelope".
-	Envelope MessageEventEnvelope `json:"envelope"`
+	Envelope MsgEnvelope `json:"envelope"`
+
+	// From corresponds to the JSON schema field "from".
+	From string `json:"from"`
+
+	// Absent for a broadcast.
+	To []string `json:"to,omitempty,omitzero"`
 }
 
-type MessageEventEnvelope struct {
+type MessageSendRequest struct {
+	// Bid corresponds to the JSON schema field "bid".
+	Bid string `json:"bid"`
+
+	// Envelopes corresponds to the JSON schema field "envelopes".
+	Envelopes []MsgEnvelope `json:"envelopes"`
+
+	// To corresponds to the JSON schema field "to".
+	To []string `json:"to,omitempty,omitzero"`
+}
+
+type MsgEnvelope struct {
 	// Ct corresponds to the JSON schema field "ct".
 	Ct string `json:"ct"`
 
@@ -55,7 +209,17 @@ type MessageEventEnvelope struct {
 	To string `json:"to"`
 
 	// V corresponds to the JSON schema field "v".
-	V interface{} `json:"v"`
+	V int `json:"v"`
+}
+
+type OkResponse struct {
+	// Ok corresponds to the JSON schema field "ok".
+	Ok interface{} `json:"ok"`
+}
+
+type OpenRequest struct {
+	// ExpectedPeerCount corresponds to the JSON schema field "expectedPeerCount".
+	ExpectedPeerCount *int `json:"expectedPeerCount,omitempty,omitzero"`
 }
 
 type PeerEnteredEvent struct {
@@ -73,8 +237,61 @@ type PeerInfo struct {
 	// IdentityKey corresponds to the JSON schema field "identityKey".
 	IdentityKey string `json:"identityKey"`
 
+	// IsOwner corresponds to the JSON schema field "isOwner".
+	IsOwner bool `json:"isOwner"`
+
+	// Present corresponds to the JSON schema field "present".
+	Present bool `json:"present"`
+
 	// UserName corresponds to the JSON schema field "userName".
 	UserName string `json:"userName"`
+}
+
+type PeerLeftEvent struct {
+	// ID corresponds to the JSON schema field "id".
+	ID string `json:"id"`
+
+	// Reason corresponds to the JSON schema field "reason".
+	Reason PeerLeftEventReason `json:"reason"`
+}
+
+type PeerLeftEventReason string
+
+const PeerLeftEventReasonBanned PeerLeftEventReason = "banned"
+const PeerLeftEventReasonLeft PeerLeftEventReason = "left"
+const PeerLeftEventReasonTimeout PeerLeftEventReason = "timeout"
+
+type PeerRefRequest struct {
+	// PeerID corresponds to the JSON schema field "peerId".
+	PeerID string `json:"peerId"`
+}
+
+type PeerUpdatedEvent struct {
+	// Peer corresponds to the JSON schema field "peer".
+	Peer PeerInfo `json:"peer"`
+}
+
+type PeersResponse struct {
+	// Ok corresponds to the JSON schema field "ok".
+	Ok interface{} `json:"ok"`
+
+	// Peers corresponds to the JSON schema field "peers".
+	Peers []PeerInfo `json:"peers"`
+}
+
+type RequestSentEvent struct {
+	// Room corresponds to the JSON schema field "room".
+	Room RoomInfo `json:"room"`
+}
+
+type RoomAtCapacityEvent struct {
+	// Room corresponds to the JSON schema field "room".
+	Room RoomInfo `json:"room"`
+}
+
+type RoomClosedEvent struct {
+	// Room corresponds to the JSON schema field "room".
+	Room RoomInfo `json:"room"`
 }
 
 type RoomCreateRequest struct {
@@ -83,4 +300,111 @@ type RoomCreateRequest struct {
 
 	// PreferredKey corresponds to the JSON schema field "preferredKey".
 	PreferredKey *string `json:"preferredKey,omitempty,omitzero"`
+}
+
+type RoomCreateResponse struct {
+	// JoinMessage corresponds to the JSON schema field "joinMessage".
+	JoinMessage string `json:"joinMessage"`
+
+	// Ok corresponds to the JSON schema field "ok".
+	Ok interface{} `json:"ok"`
+
+	// Room corresponds to the JSON schema field "room".
+	Room RoomInfo `json:"room"`
+}
+
+type RoomDeletedEvent map[string]interface{}
+
+type RoomInfo struct {
+	// IsOpen corresponds to the JSON schema field "isOpen".
+	IsOpen bool `json:"isOpen"`
+
+	// Key corresponds to the JSON schema field "key".
+	Key string `json:"key"`
+
+	// MaxParticipants corresponds to the JSON schema field "maxParticipants".
+	MaxParticipants int `json:"maxParticipants"`
+
+	// MemberCount corresponds to the JSON schema field "memberCount".
+	MemberCount int `json:"memberCount"`
+
+	// OwnerID corresponds to the JSON schema field "ownerId".
+	OwnerID string `json:"ownerId"`
+
+	// Url corresponds to the JSON schema field "url".
+	Url string `json:"url"`
+}
+
+type RoomJoinedEvent struct {
+	// AcceptedBy corresponds to the JSON schema field "acceptedBy".
+	AcceptedBy *string `json:"acceptedBy,omitempty,omitzero"`
+
+	// Room corresponds to the JSON schema field "room".
+	Room RoomInfo `json:"room"`
+
+	// Via corresponds to the JSON schema field "via".
+	Via RoomJoinedEventVia `json:"via"`
+}
+
+type RoomJoinedEventVia string
+
+const RoomJoinedEventViaAccepted RoomJoinedEventVia = "accepted"
+const RoomJoinedEventViaOwn RoomJoinedEventVia = "own"
+const RoomJoinedEventViaRejoined RoomJoinedEventVia = "rejoined"
+
+type RoomOpenedEvent struct {
+	// Room corresponds to the JSON schema field "room".
+	Room RoomInfo `json:"room"`
+}
+
+type RoomResponse struct {
+	// Ok corresponds to the JSON schema field "ok".
+	Ok interface{} `json:"ok"`
+
+	// Room corresponds to the JSON schema field "room".
+	Room RoomInfo `json:"room"`
+}
+
+type SeqResponse struct {
+	// Ok corresponds to the JSON schema field "ok".
+	Ok interface{} `json:"ok"`
+
+	// Seq corresponds to the JSON schema field "seq".
+	Seq int `json:"seq"`
+}
+
+type StatusResponse struct {
+	// Members corresponds to the JSON schema field "members".
+	Members []StatusResponseMembersElem `json:"members,omitempty,omitzero"`
+
+	// Ok corresponds to the JSON schema field "ok".
+	Ok interface{} `json:"ok"`
+
+	// Room corresponds to the JSON schema field "room".
+	Room StatusResponseRoom `json:"room"`
+}
+
+type StatusResponseMembersElem struct {
+	// Alias corresponds to the JSON schema field "alias".
+	Alias string `json:"alias"`
+
+	// Present corresponds to the JSON schema field "present".
+	Present bool `json:"present"`
+
+	// UserName corresponds to the JSON schema field "userName".
+	UserName string `json:"userName"`
+}
+
+type StatusResponseRoom struct {
+	// IsOpen corresponds to the JSON schema field "isOpen".
+	IsOpen bool `json:"isOpen"`
+
+	// Key corresponds to the JSON schema field "key".
+	Key string `json:"key"`
+
+	// MaxParticipants corresponds to the JSON schema field "maxParticipants".
+	MaxParticipants int `json:"maxParticipants"`
+
+	// MemberCount corresponds to the JSON schema field "memberCount".
+	MemberCount int `json:"memberCount"`
 }

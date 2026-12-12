@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/api/peer-ref.req.json",
+  "title": "PeerRefRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "peerId": {
+      "type": "string",
+      "pattern": "^[a-z2-7]{26}$"
+    }
+  },
+  "required": [
+    "peerId"
+  ]
+}

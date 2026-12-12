@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/api/join.res.json",
+  "title": "JoinResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "ok": {
+      "const": true
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "joined",
+        "requested",
+        "waiting"
+      ]
+    },
+    "via": {
+      "type": "string",
+      "enum": [
+        "own",
+        "rejoined",
+        "accepted"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "at_capacity",
+        "closed"
+      ]
+    },
+    "room": {
+      "$ref": "../common/room-info.json"
+    },
+    "self": {
+      "$ref": "../common/peer-info.json"
+    }
+  },
+  "required": [
+    "ok",
+    "status",
+    "room"
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/api/status.res.json",
+  "title": "StatusResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "ok": {
+      "const": true
+    },
+    "room": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{12,64}$"
+        },
+        "isOpen": {
+          "type": "boolean"
+        },
+        "memberCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxParticipants": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 16
+        }
+      },
+      "required": [
+        "key",
+        "isOpen",
+        "memberCount",
+        "maxParticipants"
+      ]
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "userName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "alias": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "present": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "userName",
+          "alias",
+          "present"
+        ]
+      }
+    }
+  },
+  "required": [
+    "ok",
+    "room"
+  ]
+}

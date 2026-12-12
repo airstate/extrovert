@@ -1,0 +1,45 @@
+name: Contract
+
+# schema/ is the API contract's single source. This regenerates everything derived from
+# it (Go types and the embedded copy in core/api, the CLI's TS types and Ajv validators)
+# and fails if the committed output differs, so a hand edit or a missed regeneration
+# can't ship.
+on:
+    push:
+        branches: [main]
+        paths: &contract-paths
+            - schema/**
+            - tools/schema-gen/**
+            - core/api/**
+            - packages/extroverted/src/gen/**
+            - .github/workflows/contract.yml
+    pull_request:
+        types: [opened, synchronize, reopened, ready_for_review]
+        paths: *contract-paths
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    drift:
+        name: Generated code matches schema/
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+            - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+              with:
+                  node-version: 24
+                  cache: pnpm
+
+            - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+              with:
+                  go-version-file: core/go.mod
+                  cache-dependency-path: core/go.sum
+
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm --filter @extrovert/schema-gen gen
+            - run: git add -A && git diff --cached --exit-code --stat

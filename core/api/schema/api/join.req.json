@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/api/join.req.json",
+  "title": "JoinRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "representingUserName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    }
+  }
+}
