@@ -24,9 +24,9 @@ COPY --from=build /extrovert /extrovert
 # copies this ownership on first mount.
 COPY --from=build --chown=nonroot:nonroot /data /data
 
-# extrovert.db is found or created here on boot.
+# extrovert.db is found or created here on boot. No VOLUME instruction: Railway
+# rejects it (it mounts its own volume); elsewhere, mount one with `-v name:/data`.
 ENV EXTROVERT_PERSISTENCE_DIR=/data
-VOLUME /data
 
 EXPOSE 8080
 
