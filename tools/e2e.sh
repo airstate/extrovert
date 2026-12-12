@@ -19,7 +19,8 @@ as() { local who="$1"; shift; EXTROVERT_HOME="$WORK/$who" "${CLI[@]}" "$@"; }
 # wait_for FILE PATTERN [SECONDS]
 wait_for() { local deadline=$((SECONDS + ${3:-15})); until grep -q -- "$2" "$1" 2>/dev/null; do [ $SECONDS -lt $deadline ] || fail "timed out waiting for '$2' in $1"; sleep 0.2; done; }
 count() { grep -c -- "$2" "$1" 2>/dev/null || true; }
-monitor() { local who="$1"; shift; as "$who" room:join "$URL" "$@" >>"$WORK/$who.out" 2>&1 & PIDS+=($!); eval "MON_$who=$!"; }
+# exec so $! is the CLI itself: signals sent to a function's subshell don't reach its child on Linux.
+monitor() { local who="$1"; shift; (EXTROVERT_HOME="$WORK/$who" exec "${CLI[@]}" room:join "$URL" "$@" >>"$WORK/$who.out" 2>&1) & PIDS+=($!); eval "MON_$who=$!"; }
 
 start_core() {
   (cd "$ROOT/core" && go build -o "$WORK/core" .)
