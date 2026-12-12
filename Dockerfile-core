@@ -11,6 +11,8 @@ COPY ui/package.json ui/
 RUN pnpm install --frozen-lockfile --filter @extrovert/ui...
 
 COPY ui/ ui/
+# Tailwind reads class names from the server-rendered page templates.
+COPY core/templates/pages/ core/templates/pages/
 RUN mkdir -p core/web && pnpm --filter @extrovert/ui build
 
 # ---- Stage 2: compile ----
