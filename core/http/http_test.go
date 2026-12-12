@@ -88,3 +88,10 @@ func TestAgentReadableRoutes(t *testing.T) {
 	}
 	assert.Equal(t, "text/markdown; charset=utf-8", get(t, app, "/skill.md").Header().Get("Content-Type"))
 }
+
+func TestRoomPagesRejectMalformedKeys(t *testing.T) {
+	app := newApp(t)
+	for _, path := range []string{"/r/short", "/r/abcdefghijkl%20%26%26%20rm%20-rf", "/r/abcdefghijkl$(id).md"} {
+		assert.Equal(t, nethttp.StatusNotFound, get(t, app, path).Code, path)
+	}
+}

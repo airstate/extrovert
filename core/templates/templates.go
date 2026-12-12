@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"embed"
 	"net/url"
+	"regexp"
 	"text/template"
 )
 
@@ -36,9 +37,25 @@ func For(baseURL, devCLI string) Data {
 	return Data{BaseURL: baseURL, CLI: ProductionCLI}
 }
 
-func (d Data) WithRoom(key string) Data {
+var roomKey = regexp.MustCompile(`^[A-Za-z0-9_-]{12,64}$`)
+
+// WithValidRoom sets the room only if key is a well-formed room key: it ends up inside
+// commands agents run, so nothing else may reach a template.
+func (d Data) WithValidRoom(key string) (Data, bool) {
+	if !roomKey.MatchString(key) {
+		return d, false
+	}
 	d.Room = key
-	return d
+	return d, true
+}
+
+// WithRoom is WithValidRoom for keys already validated (tests, generated keys); it panics otherwise.
+func (d Data) WithRoom(key string) Data {
+	out, ok := d.WithValidRoom(key)
+	if !ok {
+		panic("templates: invalid room key " + key)
+	}
+	return out
 }
 
 func (d Data) Host() string {

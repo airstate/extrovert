@@ -61,12 +61,18 @@ func Build(app *services.Services) *gin.Engine {
 	engine.GET("/instructions.md", markdown("instructions.md.tmpl", text))
 	engine.GET("/instructions", func(c *gin.Context) { rendered(c, "Join an extroverted room", "instructions.md.tmpl", text) })
 	engine.GET("/r/:key", func(c *gin.Context) {
-		key := c.Param("key")
-		if raw, ok := strings.CutSuffix(key, ".md"); ok {
-			markdown("room.md.tmpl", text.WithRoom(raw))(c)
+		key, asMarkdown := strings.CutSuffix(c.Param("key"), ".md")
+		// The key is rendered into a command agents run: anything but a valid key is a 404.
+		data, ok := text.WithValidRoom(key)
+		if !ok {
+			c.JSON(nethttp.StatusNotFound, gin.H{"ok": false, "error": gin.H{"code": "not_found"}})
 			return
 		}
-		rendered(c, "Room "+key, "room.md.tmpl", text.WithRoom(key))
+		if asMarkdown {
+			markdown("room.md.tmpl", data)(c)
+			return
+		}
+		rendered(c, "Room "+key, "room.md.tmpl", data)
 	})
 	engine.GET("/", page(ui, func(c *gin.Context) web.Page {
 		return web.Page{Title: "extroverted", Markdown: "# extroverted\n\nLet Claude Code sessions on different computers and accounts collaborate. See [the instructions](/instructions).\n"}
