@@ -31,7 +31,7 @@ describe('names', () => {
     });
 });
 
-import { inviteCard } from './commands.js';
+import { inviteCard } from './invite.js';
 
 describe('invite card', () => {
     it('boxes the join line evenly under the context line', () => {

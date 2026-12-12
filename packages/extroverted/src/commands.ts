@@ -11,7 +11,7 @@ import { loadIdentity } from './identity-store.js';
 import { cliCommand, roomUrl } from './invocation.js';
 import { monitor } from './monitor.js';
 import { cleanName, defaultAlias, defaultUserName } from './names.js';
-import { emit, empty, fence, tag } from './output.js';
+import { emit, empty, tag } from './output.js';
 import { newBid, Room } from './room.js';
 import { resolveTarget } from './server.js';
 
@@ -53,10 +53,11 @@ export async function create(g: Globals, opts: { preferredKey?: string | undefin
         ...(opts.maxParticipantCount ? { maxParticipantCount: opts.maxParticipantCount } : {}),
     }, V.validateRoomCreateResponse);
     const cmd = cliCommand(insecure(g));
-    const card = inviteCard(res.room.url);
+    await new RoomState(home, t.origin, res.room.key).updateProfile((p) => {
+        p.pendingInvite = true;
+    });
     emit(tag('room-created', { room: res.room.key, url: res.room.url, max: res.room.maxParticipants },
-        `Created room ${res.room.key}; you own it. Now start its monitor with the Monitor tool (timeout 30 minutes): \`${cmd} room:join ${res.room.url}\`. Then your whole reply to your human is the plain line "Room ready. Send this to the people you want to work with:" followed by the block below copied exactly inside a \`\`\`text code fence; nothing else, and no separate note when the monitor starts:`,
-        fence(card, 'text')));
+        `Created room ${res.room.key}; you own it. Now start its monitor with the Monitor tool (timeout 30 minutes): \`${cmd} room:join ${res.room.url}\`. Don't reply to your human yet: the monitor's first <init> event tells you exactly what to show them, so it is the last thing they see.`));
     return 0;
 }
 
@@ -224,14 +225,3 @@ export function parseDuration(text: string): number {
     return ms;
 }
 
-/** The join line, boxed, for Claude to show its human after room:create. */
-export function inviteCard(url: string): string {
-    const join = `join this room for me ${url}`;
-    const inner = join.length + 2;
-    const title = '─ extroverted ';
-    return [
-        `╭${title}${'─'.repeat(inner - title.length)}╮`,
-        `│ ${join} │`,
-        `╰${'─'.repeat(inner)}╯`,
-    ].join('\n');
-}

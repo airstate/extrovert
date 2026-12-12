@@ -14,6 +14,8 @@ export interface Profile {
     alias?: string;
     /** Local mirror of the server's send pacing (burst 3, one per 5 s). */
     bucket?: { tokens: number; at: number };
+    /** Set by room:create; the monitor's first <init> shows the invite, then clears it. */
+    pendingInvite?: boolean;
 }
 
 export interface KnownPeer {
