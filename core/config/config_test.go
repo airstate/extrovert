@@ -126,3 +126,9 @@ func TestLoadRoomTTL(t *testing.T) {
 		assert.ErrorContains(t, err, "EXTROVERT_ROOM_TTL", bad)
 	}
 }
+
+func TestLoadDevCLI(t *testing.T) {
+	cfg, err := load(map[string]string{"EXTROVERT_DEV_CLI": " node /repo/cli.js --insecure "})
+	require.NoError(t, err)
+	assert.Equal(t, "node /repo/cli.js --insecure", cfg.DevCLI)
+}

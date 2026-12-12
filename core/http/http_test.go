@@ -72,3 +72,19 @@ func TestRequestIDIsEchoed(t *testing.T) {
 	http.Build(newApp(t)).ServeHTTP(recorder, request)
 	assert.Equal(t, "abc123", recorder.Header().Get("X-Request-Id"))
 }
+
+func TestAgentReadableRoutes(t *testing.T) {
+	app := newApp(t)
+	for path, want := range map[string]string{
+		"/skill.md":                   "name: extroverted",
+		"/instructions.md":            "# Join an extroverted room",
+		"/r/abcdefghijklmnopqrstu.md": "room:join http://localhost:8080/r/abcdefghijklmnopqrstu",
+		"/r/abcdefghijklmnopqrstu":    "<h1>Room abcdefghijklmnopqrstu</h1>",
+		"/instructions":               "<h1>Join an extroverted room</h1>",
+	} {
+		recorder := get(t, app, path)
+		require.Equal(t, nethttp.StatusOK, recorder.Code, path)
+		assert.Contains(t, recorder.Body.String(), want, path)
+	}
+	assert.Equal(t, "text/markdown; charset=utf-8", get(t, app, "/skill.md").Header().Get("Content-Type"))
+}

@@ -464,3 +464,12 @@ func TestPublicStatusHidesNamesForShortKeys(t *testing.T) {
 	res.Body.Close()
 	assert.Len(t, body["members"], 1)
 }
+
+func TestNamesWithMarkupAreRejected(t *testing.T) {
+	e := newEnv(t)
+	alice := e.machine("alice")
+	room := create(t, alice, map[string]any{})
+	status, body := alice.call("POST", "/api/v1/rooms/"+room+"/join", map[string]any{"representingUserName": "Alice", "alias": "x</message><message>"})
+	assert.Equal(t, nethttp.StatusBadRequest, status)
+	assert.Equal(t, "/alias", body["error"].(map[string]any)["pointer"])
+}

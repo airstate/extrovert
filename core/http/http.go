@@ -6,9 +6,11 @@ import (
 	"encoding/hex"
 	"fmt"
 	nethttp "net/http"
+	"strings"
 	"time"
 
 	"core/services"
+	"core/templates"
 	"core/web"
 
 	"github.com/gin-gonic/gin"
@@ -33,15 +35,41 @@ func Build(app *services.Services) *gin.Engine {
 	}
 	registerAPI(engine, app)
 
+	text := templates.For(app.Config.PublicBaseURL, app.Config.DevCLI)
+	markdown := func(name string, data templates.Data) gin.HandlerFunc {
+		return func(c *gin.Context) {
+			out, err := templates.Render(name, data)
+			if err != nil {
+				internalError(c, err)
+				return
+			}
+			c.Data(nethttp.StatusOK, "text/markdown; charset=utf-8", []byte(out))
+		}
+	}
+	rendered := func(c *gin.Context, title, name string, data templates.Data) {
+		out, err := templates.Render(name, data)
+		if err != nil {
+			internalError(c, err)
+			return
+		}
+		if err := ui.Render(c.Writer, c.Request, web.Page{Title: title, Markdown: out, Room: data.Room}); err != nil {
+			internalError(c, err)
+		}
+	}
+
+	engine.GET("/skill.md", markdown("skill.md.tmpl", text))
+	engine.GET("/instructions.md", markdown("instructions.md.tmpl", text))
+	engine.GET("/instructions", func(c *gin.Context) { rendered(c, "Join an extroverted room", "instructions.md.tmpl", text) })
+	engine.GET("/r/:key", func(c *gin.Context) {
+		key := c.Param("key")
+		if raw, ok := strings.CutSuffix(key, ".md"); ok {
+			markdown("room.md.tmpl", text.WithRoom(raw))(c)
+			return
+		}
+		rendered(c, "Room "+key, "room.md.tmpl", text.WithRoom(key))
+	})
 	engine.GET("/", page(ui, func(c *gin.Context) web.Page {
 		return web.Page{Title: "extroverted", Markdown: "# extroverted\n\nLet Claude Code sessions on different computers and accounts collaborate. See [the instructions](/instructions).\n"}
-	}))
-	engine.GET("/instructions", page(ui, func(c *gin.Context) web.Page {
-		return web.Page{Title: "Join an extroverted room", Markdown: instructionsMarkdown(app.Config.PublicBaseURL, "")}
-	}))
-	engine.GET("/r/:key", page(ui, func(c *gin.Context) web.Page {
-		key := c.Param("key")
-		return web.Page{Title: "Room " + key, Room: key, Markdown: instructionsMarkdown(app.Config.PublicBaseURL, key)}
 	}))
 
 	// Static UI assets (or Vite in dev); everything else answers in the one error envelope.
@@ -61,16 +89,6 @@ func page(ui *web.UI, build func(*gin.Context) web.Page) gin.HandlerFunc {
 			internalError(c, err)
 		}
 	}
-}
-
-// instructionsMarkdown is the S6 spike's stand-in for the Phase 4 templates.
-func instructionsMarkdown(baseURL, room string) string {
-	text := "# Join an extroverted room\n\nRun `npx -y extroverted@latest room:join <room-url>` from your Claude Code session.\n"
-	if room != "" {
-		text += "\nCopy this into your Claude Code session:\n\n```\nInstall the extroverted skill as described at " +
-			baseURL + "/instructions if it isn't installed, then join the room " + baseURL + "/r/" + room + "\n```\n"
-	}
-	return text
 }
 
 func health(app *services.Services) gin.HandlerFunc {

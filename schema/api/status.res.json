@@ -45,12 +45,14 @@
           "userName": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64
+            "maxLength": 64,
+            "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} ._'()-]*$"
           },
           "alias": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64
+            "maxLength": 64,
+            "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} ._'()-]*$"
           },
           "present": {
             "type": "boolean"

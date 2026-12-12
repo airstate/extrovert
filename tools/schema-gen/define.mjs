@@ -13,7 +13,8 @@ const MACHINE_ID = { type: 'string', pattern: '^[a-z2-7]{26}$' };
 const B64U_32 = { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' };
 const B64U_64 = { type: 'string', pattern: '^[A-Za-z0-9_-]{86}$' };
 const ROOM_KEY = { type: 'string', pattern: '^[A-Za-z0-9_-]{12,64}$' };
-const NAME = { type: 'string', minLength: 1, maxLength: 64 };
+// Names are shown to the other side's agent; restricting them keeps markup and prompt text out.
+const NAME = { type: 'string', minLength: 1, maxLength: 64, pattern: "^[\\p{L}\\p{N}][\\p{L}\\p{N} ._'()-]*$" };
 const BID = { type: 'string', pattern: '^[A-Za-z0-9_-]{21}$' };
 const SEQ = { type: 'integer', minimum: 1 };
 const EPOCH = { type: 'integer', minimum: 1, maximum: 4294967295 };

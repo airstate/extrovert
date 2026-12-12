@@ -35,6 +35,9 @@ type Config struct {
 	PublicBaseURL string
 	// RoomTTL is how long a room may sit idle before the janitor deletes it.
 	RoomTTL time.Duration
+	// DevCLI, when set, is the local CLI command rendered into instructions and the skill
+	// instead of npx (local development); it also drops the plugin install steps.
+	DevCLI string
 	// UIDevURL, when set, makes core proxy the UI to a running Vite dev server.
 	UIDevURL string
 }
@@ -111,6 +114,8 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 			cfg.RoomTTL = ttl
 		}
 	}
+
+	cfg.DevCLI = get("EXTROVERT_DEV_CLI")
 
 	if raw := get("EXTROVERT_UI_DEV_URL"); raw != "" {
 		parsed, err := url.Parse(raw)

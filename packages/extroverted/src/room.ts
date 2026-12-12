@@ -12,9 +12,11 @@ import * as V from './gen/validators.js';
 import { call, type Session } from './http.js';
 import { KnownPeers, RoomState } from './state.js';
 
+/** Everything a recipient may trust about a message travels inside the ciphertext. */
 export interface Plaintext {
     bid: string;
     rcpt: number;
+    direct: boolean;
     body: string;
 }
 

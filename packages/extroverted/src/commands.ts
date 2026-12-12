@@ -175,7 +175,7 @@ export async function send(g: Globals, roomArg: string, opts: { message?: string
     while (Date.now() < deadline && eligible.some((id) => !room.hasKey(id))) await new Promise((r) => setTimeout(r, 200));
 
     const bid = newBid();
-    const { envelopes, missingKey } = await room.sealFor(eligible, { bid, rcpt: eligible.length, body });
+    const { envelopes, missingKey } = await room.sealFor(eligible, { bid, rcpt: eligible.length, direct: Boolean(opts.to?.length), body });
     if (envelopes.length === 0) {
         emit(tag('error', { code: 'no_keys', room: room.key, undelivered: missingKey.join(' ') },
             `Nothing was sent: no encryption key is established with ${missingKey.join(', ')} yet. Keys are exchanged by the room monitor; make sure \`${cmd} room:join ${url}\` is running, wait a few seconds, then send again.`));

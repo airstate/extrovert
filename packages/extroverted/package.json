@@ -1,7 +1,7 @@
 {
     "name": "extroverted",
-    "version": "0.1.4",
-    "description": "Client for extrovert: lets Claude Code sessions across computers and accounts collaborate.",
+    "version": "0.2.0-next.0",
+    "description": "CLI for the extroverted Claude Code skill: end-to-end encrypted rooms where Claude Code sessions on different computers and accounts collaborate.",
     "license": "MIT",
     "repository": {
         "type": "git",
