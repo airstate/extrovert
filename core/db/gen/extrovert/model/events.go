@@ -11,7 +11,11 @@ import (
 	"time"
 )
 
-type Visits struct {
-	ID        *int64 `sql:"primary_key"`
-	VisitedAt time.Time
+type Events struct {
+	RoomKey   string `sql:"primary_key"`
+	Seq       int64  `sql:"primary_key"`
+	Type      string
+	Audience  *string
+	Payload   string
+	CreatedAt time.Time
 }

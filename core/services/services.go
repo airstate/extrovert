@@ -7,17 +7,27 @@ import (
 	"database/sql"
 	"time"
 
+	"core/api"
+	"core/auth"
 	"core/config"
 	"core/db"
+	"core/rooms"
 
 	"github.com/rs/zerolog/log"
 )
 
-const probeTimeout = 3 * time.Second
+const (
+	probeTimeout = 3 * time.Second
+	// PresenceGrace hides monitor restarts: a member counts as gone only after this long offline.
+	PresenceGrace = 90 * time.Second
+)
 
 type Services struct {
-	Config config.Config
-	DB     *sql.DB
+	Config    config.Config
+	DB        *sql.DB
+	Validator *api.Validator
+	Verifier  *auth.Verifier
+	Rooms     *rooms.Service
 }
 
 // New opens and migrates the database. A bad persistence dir therefore fails at
@@ -27,12 +37,24 @@ func New(ctx context.Context, cfg config.Config) (*Services, error) {
 	if err != nil {
 		return nil, err
 	}
+	validator, err := api.NewValidator()
+	if err != nil {
+		_ = database.Close()
+		return nil, err
+	}
 	log.Info().Str("dir", cfg.PersistenceDir).Msg("database ready")
-	return &Services{Config: cfg, DB: database}, nil
+	return &Services{
+		Config:    cfg,
+		DB:        database,
+		Validator: validator,
+		Verifier:  auth.NewVerifier(cfg.PublicBaseURL, database, time.Now),
+		Rooms:     rooms.New(database, cfg.PublicBaseURL, PresenceGrace, time.Now),
+	}, nil
 }
 
 // Close logs rather than returns: at shutdown nothing is left to handle the error.
 func (s *Services) Close() {
+	s.Rooms.Hub().Close()
 	if err := s.DB.Close(); err != nil {
 		log.Warn().Err(err).Msg("close database")
 	}

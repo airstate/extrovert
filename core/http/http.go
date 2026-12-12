@@ -8,12 +8,10 @@ import (
 	nethttp "net/http"
 	"time"
 
-	"core/db/gen/extrovert/table"
 	"core/services"
 	"core/web"
 
 	"github.com/gin-gonic/gin"
-	. "github.com/go-jet/jet/v2/sqlite"
 	"github.com/rs/zerolog/log"
 )
 
@@ -24,17 +22,20 @@ func Build(app *services.Services) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	engine := gin.New()
 	engine.Use(gin.Recovery(), requestID(), accessLog())
+	// The client IP comes only from Railway's X-Real-IP (see clientIP); nothing is trusted to set X-Forwarded-For.
+	_ = engine.SetTrustedProxies(nil)
 
-	engine.GET("/", hello(app))
 	engine.GET("/health", health(app))
-	if app.Config.Spikes {
-		engine.GET("/spike/sse", spikeSSE)
-	}
 
 	ui, err := web.New(app.Config.PublicBaseURL, app.Config.UIDevURL)
 	if err != nil {
 		panic(err) // only a malformed dev URL, which config.Load already rejects
 	}
+	registerAPI(engine, app)
+
+	engine.GET("/", page(ui, func(c *gin.Context) web.Page {
+		return web.Page{Title: "extroverted", Markdown: "# extroverted\n\nLet Claude Code sessions on different computers and accounts collaborate. See [the instructions](/instructions).\n"}
+	}))
 	engine.GET("/instructions", page(ui, func(c *gin.Context) web.Page {
 		return web.Page{Title: "Join an extroverted room", Markdown: instructionsMarkdown(app.Config.PublicBaseURL, "")}
 	}))
@@ -70,28 +71,6 @@ func instructionsMarkdown(baseURL, room string) string {
 			baseURL + "/instructions if it isn't installed, then join the room " + baseURL + "/r/" + room + "\n```\n"
 	}
 	return text
-}
-
-// hello records a visit and greets with the running count.
-func hello(app *services.Services) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		ctx := c.Request.Context()
-
-		insert := table.Visits.INSERT(table.Visits.VisitedAt).VALUES(CURRENT_TIMESTAMP())
-		if _, err := insert.ExecContext(ctx, app.DB); err != nil {
-			internalError(c, err)
-			return
-		}
-
-		var total struct{ Count int64 }
-		count := SELECT(COUNT(STAR).AS("count")).FROM(table.Visits)
-		if err := count.QueryContext(ctx, app.DB, &total); err != nil {
-			internalError(c, err)
-			return
-		}
-
-		c.String(nethttp.StatusOK, "hello world (visit #%d)\n", total.Count)
-	}
 }
 
 func health(app *services.Services) gin.HandlerFunc {

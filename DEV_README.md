@@ -46,8 +46,8 @@ volume; reset it with `down -v`.
 | `LOG_LEVEL`                 | `info`   | `trace`, `debug`, `info`, `warn` or `error`.                         |
 | `SHUTDOWN_GRACE`            | `10s`    | How long in-flight requests get to finish on SIGTERM.                |
 | `EXTROVERT_PUBLIC_BASE_URL` | `http://localhost:8080` | Origin clients use: links in rendered pages and the origin signatures cover. |
+| `EXTROVERT_ROOM_TTL`        | `168h`   | Idle time before the hourly janitor deletes a room nobody is connected to.     |
 | `EXTROVERT_UI_DEV_URL`      | (unset)  | Dev only: proxy the UI to this Vite dev server instead of the embedded build.  |
-| `EXTROVERT_SPIKES`          | off      | Phase 0 only: enables the `/spike/*` test routes. Being removed.                |
 
 Invalid values are all reported together at startup, and the process exits 1.
 

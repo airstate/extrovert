@@ -10,5 +10,9 @@ package table
 // UseSchema sets a new schema name for all generated table SQL builder types. It is recommended to invoke
 // this method only once at the beginning of the program.
 func UseSchema(schema string) {
-	Visits = Visits.FromSchema(schema)
+	AuthNonces = AuthNonces.FromSchema(schema)
+	Events = Events.FromSchema(schema)
+	KxEpochs = KxEpochs.FromSchema(schema)
+	Members = Members.FromSchema(schema)
+	Rooms = Rooms.FromSchema(schema)
 }

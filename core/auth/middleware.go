@@ -2,7 +2,9 @@ package auth
 
 import (
 	"bytes"
+	"context"
 	"crypto/ed25519"
+	"database/sql"
 	"encoding/base64"
 	"errors"
 	"io"
@@ -10,8 +12,12 @@ import (
 	"strconv"
 	"time"
 
+	"core/db/gen/extrovert/model"
+	. "core/db/gen/extrovert/table"
+
 	"github.com/gin-gonic/gin"
-	"github.com/jellydator/ttlcache/v3"
+	. "github.com/go-jet/jet/v2/sqlite"
+	"github.com/rs/zerolog/log"
 )
 
 const (
@@ -38,20 +44,15 @@ type Machine struct {
 
 type Verifier struct {
 	origin string
-	boot   time.Time
+	db     *sql.DB
 	now    func() time.Time
-	nonces *ttlcache.Cache[string, struct{}]
 }
 
 // NewVerifier checks signatures made for origin (the canonical EXTROVERT_PUBLIC_BASE_URL).
-// Requests stamped before boot are refused: the nonce cache is in memory and starts empty.
-func NewVerifier(origin string, now func() time.Time) *Verifier {
-	cache := ttlcache.New(ttlcache.WithTTL[string, struct{}](nonceTTL), ttlcache.WithDisableTouchOnHit[string, struct{}]())
-	go cache.Start()
-	return &Verifier{origin: origin, boot: now(), now: now, nonces: cache}
+// Seen nonces live in the database, so replay protection survives restarts.
+func NewVerifier(origin string, database *sql.DB, now func() time.Time) *Verifier {
+	return &Verifier{origin: origin, db: database, now: now}
 }
-
-func (v *Verifier) Close() { v.nonces.Stop() }
 
 var errUnauthorized = errors.New("unauthorized")
 
@@ -71,9 +72,14 @@ func (v *Verifier) Middleware() gin.HandlerFunc {
 		}
 		c.Request.Body = io.NopCloser(bytes.NewReader(body))
 
-		machine, err := v.verify(c.Request, body)
-		if err != nil {
+		machine, err := v.verify(c.Request.Context(), c.Request, body)
+		if errors.Is(err, errUnauthorized) {
 			abort(c, nethttp.StatusUnauthorized, "unauthorized")
+			return
+		}
+		if err != nil {
+			log.Error().Err(err).Msg("verify request")
+			abort(c, nethttp.StatusInternalServerError, "internal")
 			return
 		}
 		c.Set(contextKey, machine)
@@ -81,7 +87,7 @@ func (v *Verifier) Middleware() gin.HandlerFunc {
 	}
 }
 
-func (v *Verifier) verify(r *nethttp.Request, body []byte) (Machine, error) {
+func (v *Verifier) verify(ctx context.Context, r *nethttp.Request, body []byte) (Machine, error) {
 	key, err := decode(r.Header.Get(HeaderIdentityKey), ed25519.PublicKeySize)
 	if err != nil {
 		return Machine{}, err
@@ -98,8 +104,9 @@ func (v *Verifier) verify(r *nethttp.Request, body []byte) (Machine, error) {
 	if err != nil {
 		return Machine{}, errUnauthorized
 	}
+	now := v.now()
 	stamped := time.UnixMilli(int64(ts))
-	if now := v.now(); stamped.Before(now.Add(-MaxSkew)) || stamped.After(now.Add(MaxSkew)) || stamped.Before(v.boot) {
+	if stamped.Before(now.Add(-MaxSkew)) || stamped.After(now.Add(MaxSkew)) {
 		return Machine{}, errUnauthorized
 	}
 
@@ -109,13 +116,25 @@ func (v *Verifier) verify(r *nethttp.Request, body []byte) (Machine, error) {
 	}
 
 	id := MachineID(key)
-	// Checked after the signature, so only the key's owner can burn its own nonces.
-	nonceKey := id + ":" + string(nonce)
-	if v.nonces.Has(nonceKey) {
-		return Machine{}, errUnauthorized
+	// Checked after the signature, so only the key's owner can burn its own nonces. The
+	// conflict-ignoring insert is the check: zero rows means this nonce was already used.
+	res, err := AuthNonces.INSERT(AuthNonces.AllColumns).
+		MODEL(model.AuthNonces{MachineID: id, Nonce: nonce, ExpiresAt: now.UTC().Add(nonceTTL)}).
+		ON_CONFLICT(AuthNonces.MachineID, AuthNonces.Nonce).DO_NOTHING().ExecContext(ctx, v.db)
+	if err != nil {
+		return Machine{}, err
 	}
-	v.nonces.Set(nonceKey, struct{}{}, ttlcache.DefaultTTL)
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return Machine{}, errors.Join(errUnauthorized, err)
+	}
 	return Machine{ID: id, Key: key}, nil
+}
+
+// PruneNonces drops nonces older than the replay window.
+func (v *Verifier) PruneNonces(ctx context.Context) error {
+	cutoff := v.now().UTC()
+	_, err := AuthNonces.DELETE().WHERE(AuthNonces.ExpiresAt.LT(DateTime(cutoff.Year(), cutoff.Month(), cutoff.Day(), cutoff.Hour(), cutoff.Minute(), cutoff.Second()))).ExecContext(ctx, v.db)
+	return err
 }
 
 // From returns the machine Middleware authenticated.

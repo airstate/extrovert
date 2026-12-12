@@ -331,8 +331,8 @@ type RoomInfo struct {
 	// OwnerID corresponds to the JSON schema field "ownerId".
 	OwnerID string `json:"ownerId"`
 
-	// Url corresponds to the JSON schema field "url".
-	Url string `json:"url"`
+	// URL corresponds to the JSON schema field "url".
+	URL string `json:"url"`
 }
 
 type RoomJoinedEvent struct {

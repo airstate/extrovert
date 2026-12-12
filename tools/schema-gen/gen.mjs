@@ -36,7 +36,7 @@ for (const s of schemas) {
 
 // 2. Go structs. Validation happens against the schema itself, so only models are generated.
 mkdirSync(join(root, 'core/api/gen'), { recursive: true });
-execFileSync('go', ['run', GO_JSONSCHEMA, '--only-models', '-p', 'gen', '--tags', 'json', '--capitalization', 'ID', '--resolve-extension', 'json', '-t',
+execFileSync('go', ['run', GO_JSONSCHEMA, '--only-models', '-p', 'gen', '--tags', 'json', '--capitalization', 'ID', '--capitalization', 'URL', '--resolve-extension', 'json', '-t',
     '-o', join(root, 'core/api/gen/types.go'), ...schemas.map((s) => s.file)], { cwd: join(root, 'core'), stdio: 'inherit' });
 
 // 3. TS types: one synthetic root referencing every schema, so shared types are declared once.

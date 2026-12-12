@@ -17,7 +17,7 @@ import (
 
 func newApp(t *testing.T) *services.Services {
 	t.Helper()
-	app, err := services.New(context.Background(), config.Config{PersistenceDir: t.TempDir()})
+	app, err := services.New(context.Background(), config.Config{PersistenceDir: t.TempDir(), PublicBaseURL: "http://localhost:8080"})
 	require.NoError(t, err)
 	t.Cleanup(app.Close)
 	return app
@@ -30,15 +30,10 @@ func get(t *testing.T, app *services.Services, path string) *httptest.ResponseRe
 	return recorder
 }
 
-func TestHelloCountsVisits(t *testing.T) {
-	app := newApp(t)
-
-	first := get(t, app, "/")
-	require.Equal(t, nethttp.StatusOK, first.Code)
-	assert.Equal(t, "hello world (visit #1)\n", first.Body.String())
-
-	second := get(t, app, "/")
-	assert.Equal(t, "hello world (visit #2)\n", second.Body.String())
+func TestLandingPageIsServerRendered(t *testing.T) {
+	recorder := get(t, newApp(t), "/")
+	require.Equal(t, nethttp.StatusOK, recorder.Code)
+	assert.Contains(t, recorder.Body.String(), "<h1>extroverted</h1>")
 }
 
 func TestHealth(t *testing.T) {

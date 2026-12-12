@@ -96,15 +96,6 @@ func TestLoadReportsEveryProblemAtOnce(t *testing.T) {
 	assert.Contains(t, err.Error(), "LOG_LEVEL")
 }
 
-func TestLoadSpikes(t *testing.T) {
-	cfg, err := load(map[string]string{"EXTROVERT_SPIKES": "1"})
-	require.NoError(t, err)
-	assert.True(t, cfg.Spikes)
-
-	_, err = load(map[string]string{"EXTROVERT_SPIKES": "maybe"})
-	assert.ErrorContains(t, err, "EXTROVERT_SPIKES")
-}
-
 func TestLoadUIDevURL(t *testing.T) {
 	cfg, err := load(map[string]string{"EXTROVERT_UI_DEV_URL": "http://localhost:5173/"})
 	require.NoError(t, err)
@@ -122,5 +113,16 @@ func TestLoadPublicBaseURL(t *testing.T) {
 	for _, bad := range []string{"extroverted.airstate.dev", "https://x.dev/path", "ftp://x.dev"} {
 		_, err = load(map[string]string{"EXTROVERT_PUBLIC_BASE_URL": bad})
 		assert.ErrorContains(t, err, "EXTROVERT_PUBLIC_BASE_URL", bad)
+	}
+}
+
+func TestLoadRoomTTL(t *testing.T) {
+	cfg, err := load(map[string]string{"EXTROVERT_ROOM_TTL": "48h"})
+	require.NoError(t, err)
+	assert.Equal(t, 48*time.Hour, cfg.RoomTTL)
+
+	for _, bad := range []string{"soon", "5m"} {
+		_, err = load(map[string]string{"EXTROVERT_ROOM_TTL": bad})
+		assert.ErrorContains(t, err, "EXTROVERT_ROOM_TTL", bad)
 	}
 }

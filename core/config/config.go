@@ -20,6 +20,7 @@ const (
 	DefaultLogLevel       = zerolog.InfoLevel
 	DefaultShutdownGrace  = 10 * time.Second
 	DefaultPublicBaseURL  = "http://localhost:8080"
+	DefaultRoomTTL        = 7 * 24 * time.Hour
 )
 
 var allowedLogLevels = []string{"trace", "debug", "info", "warn", "error"}
@@ -32,10 +33,10 @@ type Config struct {
 	ShutdownGrace  time.Duration
 	// PublicBaseURL is the origin clients use: links in rendered text, and the S checked in signatures.
 	PublicBaseURL string
+	// RoomTTL is how long a room may sit idle before the janitor deletes it.
+	RoomTTL time.Duration
 	// UIDevURL, when set, makes core proxy the UI to a running Vite dev server.
 	UIDevURL string
-	// Spikes enables the temporary Phase 0 spike routes. Removed when Phase 0 ends.
-	Spikes bool
 }
 
 // Load builds a Config from lookup, which tests satisfy with a map. A blank value
@@ -54,6 +55,7 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		LogLevel:       DefaultLogLevel,
 		ShutdownGrace:  DefaultShutdownGrace,
 		PublicBaseURL:  DefaultPublicBaseURL,
+		RoomTTL:        DefaultRoomTTL,
 	}
 
 	if raw := get("EXTROVERT_PERSISTENCE_DIR"); raw != "" {
@@ -101,21 +103,21 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		}
 	}
 
+	if raw := get("EXTROVERT_ROOM_TTL"); raw != "" {
+		ttl, err := time.ParseDuration(raw)
+		if err != nil || ttl < time.Hour {
+			note("EXTROVERT_ROOM_TTL must be a duration of at least 1h such as 168h, got %q", raw)
+		} else {
+			cfg.RoomTTL = ttl
+		}
+	}
+
 	if raw := get("EXTROVERT_UI_DEV_URL"); raw != "" {
 		parsed, err := url.Parse(raw)
 		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
 			note("EXTROVERT_UI_DEV_URL must be an http(s) URL such as http://localhost:5173, got %q", raw)
 		} else {
 			cfg.UIDevURL = strings.TrimRight(raw, "/")
-		}
-	}
-
-	if raw := get("EXTROVERT_SPIKES"); raw != "" {
-		spikes, err := strconv.ParseBool(raw)
-		if err != nil {
-			note("EXTROVERT_SPIKES must be a boolean such as 1 or 0, got %q", raw)
-		} else {
-			cfg.Spikes = spikes
 		}
 	}
 

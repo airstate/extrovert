@@ -2,6 +2,7 @@ package db_test
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -23,7 +24,7 @@ func TestOpenCreatesMissingDirAndFile(t *testing.T) {
 	assert.NoError(t, err)
 
 	var count int
-	require.NoError(t, database.QueryRow(`SELECT COUNT(*) FROM visits`).Scan(&count))
+	require.NoError(t, database.QueryRow(`SELECT COUNT(*) FROM rooms`).Scan(&count))
 	assert.Zero(t, count)
 }
 
@@ -32,7 +33,7 @@ func TestOpenTwiceKeepsData(t *testing.T) {
 
 	first, err := db.Open(dir)
 	require.NoError(t, err)
-	_, err = first.Exec(`INSERT INTO visits DEFAULT VALUES`)
+	_, err = first.Exec(`INSERT INTO rooms (key, owner_id, owner_identity_key, max_participants) VALUES ('kept-room-key', 'o', x'00', 2)`)
 	require.NoError(t, err)
 	require.NoError(t, first.Close())
 
@@ -41,7 +42,7 @@ func TestOpenTwiceKeepsData(t *testing.T) {
 	t.Cleanup(func() { second.Close() })
 
 	var count int
-	require.NoError(t, second.QueryRow(`SELECT COUNT(*) FROM visits`).Scan(&count))
+	require.NoError(t, second.QueryRow(`SELECT COUNT(*) FROM rooms`).Scan(&count))
 	assert.Equal(t, 1, count)
 }
 
@@ -77,14 +78,14 @@ func TestConcurrentWritersAllSucceed(t *testing.T) {
 
 	const writers = 50
 	errs := make(chan error, writers)
-	for range writers {
+	for i := range writers {
 		go func() {
 			tx, err := database.Begin()
 			if err != nil {
 				errs <- err
 				return
 			}
-			if _, err := tx.Exec(`INSERT INTO visits DEFAULT VALUES`); err != nil {
+			if _, err := tx.Exec(`INSERT INTO rooms (key, owner_id, owner_identity_key, max_participants) VALUES (?, 'o', x'00', 2)`, fmt.Sprintf("concurrent-%03d", i)); err != nil {
 				tx.Rollback()
 				errs <- err
 				return
@@ -97,6 +98,6 @@ func TestConcurrentWritersAllSucceed(t *testing.T) {
 	}
 
 	var count int
-	require.NoError(t, database.QueryRow(`SELECT COUNT(*) FROM visits`).Scan(&count))
+	require.NoError(t, database.QueryRow(`SELECT COUNT(*) FROM rooms`).Scan(&count))
 	assert.Equal(t, writers, count)
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	nethttp "net/http"
 	"strconv"
+	"time"
 
 	"core/http"
 	"core/services"
@@ -30,6 +31,9 @@ func serve(ctx context.Context, app *services.Services) error {
 		Addr:    ":" + strconv.Itoa(app.Config.Port),
 		Handler: http.Build(app),
 	}
+	// Shutdown waits for idle connections and an SSE stream never idles: end them first
+	// (each gets event: reconnect with a jittered retry).
+	server.RegisterOnShutdown(app.Rooms.Hub().Close)
 
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.Go(func() error {
@@ -37,6 +41,10 @@ func serve(ctx context.Context, app *services.Services) error {
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, nethttp.ErrServerClosed) {
 			return err
 		}
+		return nil
+	})
+	group.Go(func() error {
+		janitor(groupCtx, app)
 		return nil
 	})
 	group.Go(func() error {
@@ -53,4 +61,25 @@ func serve(ctx context.Context, app *services.Services) error {
 	}
 	log.Info().Msg("stopped")
 	return nil
+}
+
+// janitor deletes idle rooms and expired request nonces every hour until ctx ends.
+func janitor(ctx context.Context, app *services.Services) {
+	tick := time.NewTicker(time.Hour)
+	defer tick.Stop()
+	for {
+		if n, err := app.Rooms.Janitor(ctx, app.Config.RoomTTL); err != nil {
+			log.Error().Err(err).Msg("janitor: rooms")
+		} else if n > 0 {
+			log.Info().Int("deleted", n).Msg("janitor: deleted idle rooms")
+		}
+		if err := app.Verifier.PruneNonces(ctx); err != nil {
+			log.Error().Err(err).Msg("janitor: nonces")
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+	}
 }

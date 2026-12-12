@@ -3,6 +3,7 @@ package auth_test
 import (
 	"crypto/ed25519"
 	"crypto/rand"
+	"database/sql"
 	"encoding/base64"
 	nethttp "net/http"
 	"net/http/httptest"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"core/auth"
+	"core/db"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -21,9 +23,21 @@ import (
 const origin = "https://extroverted.airstate.dev"
 
 type harness struct {
-	now    time.Time
-	engine *gin.Engine
-	key    ed25519.PrivateKey
+	now      time.Time
+	engine   *gin.Engine
+	key      ed25519.PrivateKey
+	database *sql.DB
+}
+
+func (h *harness) mount(v *auth.Verifier) {
+	h.engine = gin.New()
+	h.engine.POST("/api/v1/rooms", v.Middleware(), func(c *gin.Context) {
+		c.JSON(nethttp.StatusOK, gin.H{"ok": true, "machine": auth.From(c).ID})
+	})
+}
+
+func (h *harness) restart(t *testing.T) {
+	h.mount(auth.NewVerifier(origin, h.database, func() time.Time { return h.now }))
 }
 
 func newHarness(t *testing.T) *harness {
@@ -32,12 +46,11 @@ func newHarness(t *testing.T) *harness {
 	_, key, err := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, err)
 	h.key = key
-	v := auth.NewVerifier(origin, func() time.Time { return h.now })
-	t.Cleanup(v.Close)
-	h.engine = gin.New()
-	h.engine.POST("/api/v1/rooms", v.Middleware(), func(c *gin.Context) {
-		c.JSON(nethttp.StatusOK, gin.H{"ok": true, "machine": auth.From(c).ID})
-	})
+	database, err := db.Open(t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { database.Close() })
+	h.database = database
+	h.restart(t)
 	return h
 }
 
@@ -86,14 +99,10 @@ func TestValidRequestAuthenticatesAsDerivedMachine(t *testing.T) {
 
 func TestRejections(t *testing.T) {
 	cases := map[string]func(h *harness) opts{
-		"other origin": func(h *harness) opts { return opts{origin: "https://evil.example"} },
-		"too old": func(h *harness) opts {
-			h.now = h.now.Add(time.Hour) // well past boot, so only the skew window can reject it
-			return opts{ts: h.now.Add(-auth.MaxSkew - time.Second)}
-		},
-		"too far ahead":       func(h *harness) opts { return opts{ts: h.now.Add(auth.MaxSkew + time.Second)} },
-		"tampered body":       func(h *harness) opts { return opts{body: `{"a":1}`, sent: `{"a":2}`} },
-		"stamped before boot": func(h *harness) opts { return opts{ts: h.now.Add(-time.Second)} },
+		"other origin":  func(h *harness) opts { return opts{origin: "https://evil.example"} },
+		"too old":       func(h *harness) opts { return opts{ts: h.now.Add(-auth.MaxSkew - time.Second)} },
+		"too far ahead": func(h *harness) opts { return opts{ts: h.now.Add(auth.MaxSkew + time.Second)} },
+		"tampered body": func(h *harness) opts { return opts{body: `{"a":1}`, sent: `{"a":2}`} },
 	}
 	for name, build := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -110,6 +119,14 @@ func TestReplayedNonceIsRejected(t *testing.T) {
 	assert.Equal(t, nethttp.StatusUnauthorized, h.do(opts{nonce: nonce}).Code)
 }
 
+func TestReplayIsRejectedByAFreshVerifierOverTheSameDatabase(t *testing.T) {
+	h := newHarness(t)
+	nonce := []byte("restart-nonce-01")
+	require.Equal(t, nethttp.StatusOK, h.do(opts{nonce: nonce}).Code)
+	h.restart(t) // what a deploy does: new process, same database
+	assert.Equal(t, nethttp.StatusUnauthorized, h.do(opts{nonce: nonce}).Code)
+}
+
 func TestMissingHeadersAreRejected(t *testing.T) {
 	h := newHarness(t)
 	rec := httptest.NewRecorder()
@@ -122,4 +139,20 @@ func TestOversizedBodyIs413(t *testing.T) {
 	h := newHarness(t)
 	big := strings.Repeat("x", auth.MaxBody+1)
 	assert.Equal(t, nethttp.StatusRequestEntityTooLarge, h.do(opts{body: big}).Code)
+}
+
+func TestConcurrentReplayAdmitsExactlyOne(t *testing.T) {
+	h := newHarness(t)
+	nonce := []byte("concurrent-nonce")
+	results := make(chan int, 20)
+	for i := 0; i < 20; i++ {
+		go func() { results <- h.do(opts{nonce: nonce}).Code }()
+	}
+	admitted := 0
+	for i := 0; i < 20; i++ {
+		if <-results == nethttp.StatusOK {
+			admitted++
+		}
+	}
+	assert.Equal(t, 1, admitted)
 }
