@@ -30,3 +30,14 @@ describe('names', () => {
         expect(cleanName('<script>')).toBe('script');
     });
 });
+
+import { inviteCard } from './commands.js';
+
+describe('invite card', () => {
+    it('draws an even box above a clean join line', () => {
+        const lines = inviteCard('https://extroverted.airstate.dev/r/PEtiDocjFvgAY-WOw4Hd0').split('\n');
+        expect(lines).toHaveLength(4);
+        expect(new Set(lines.slice(0, 3).map((l) => [...l].length)).size).toBe(1);
+        expect(lines[3]).toBe('join this room for me https://extroverted.airstate.dev/r/PEtiDocjFvgAY-WOw4Hd0');
+    });
+});

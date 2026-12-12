@@ -11,7 +11,7 @@ import { loadIdentity } from './identity-store.js';
 import { cliCommand, roomUrl } from './invocation.js';
 import { monitor } from './monitor.js';
 import { cleanName, defaultAlias, defaultUserName } from './names.js';
-import { emit, empty, tag } from './output.js';
+import { emit, empty, fence, tag } from './output.js';
 import { newBid, Room } from './room.js';
 import { resolveTarget } from './server.js';
 
@@ -53,8 +53,10 @@ export async function create(g: Globals, opts: { preferredKey?: string | undefin
         ...(opts.maxParticipantCount ? { maxParticipantCount: opts.maxParticipantCount } : {}),
     }, V.validateRoomCreateResponse);
     const cmd = cliCommand(insecure(g));
+    const card = inviteCard(res.room.url);
     emit(tag('room-created', { room: res.room.key, url: res.room.url, max: res.room.maxParticipants },
-        `Created room ${res.room.key}; you own it. Now start its monitor with the Monitor tool (timeout 30 minutes): \`${cmd} room:join ${res.room.url}\`. Your whole reply to your human is this one line, with nothing before or after it, and no separate note when the monitor starts: Ask the people you want to work with to tell their Claude Code: join this room for me ${res.room.url}`));
+        `Created room ${res.room.key}; you own it. Now start its monitor with the Monitor tool (timeout 30 minutes): \`${cmd} room:join ${res.room.url}\`. Then your whole reply to your human is the block below, copied exactly inside a \`\`\`text code fence, with nothing before or after it and no separate note when the monitor starts:`,
+        fence(card, 'text')));
     return 0;
 }
 
@@ -220,4 +222,18 @@ export function parseDuration(text: string): number {
     const ms = n * { ms: 1, s: 1000, m: 60_000, h: 3_600_000 }[unit as 'ms' | 's' | 'm' | 'h'];
     if (ms < 1000 || ms > 6 * 3_600_000) throw new CliError('bad_duration', 'Duration must be between 1s and 6h.');
     return ms;
+}
+
+/** The box Claude shows its human after room:create; the join line stays outside it so it copies cleanly. */
+export function inviteCard(url: string): string {
+    const join = `join this room for me ${url}`;
+    const say = 'Room ready. Send this to the people you want to work with:';
+    const inner = Math.max(join.length - 2, say.length + 2);
+    const title = '─ extroverted ';
+    return [
+        `╭${title}${'─'.repeat(inner - title.length)}╮`,
+        `│ ${say.padEnd(inner - 2)} │`,
+        `╰${'─'.repeat(inner)}╯`,
+        join,
+    ].join('\n');
 }
