@@ -66,7 +66,7 @@ func Build(app *services.Services) *gin.Engine {
 	}
 
 	engine.GET("/", func(c *gin.Context) {
-		rendered(c, nethttp.StatusOK, "extroverted", "home", "home.md.tmpl", text, templates.Page{CreateMessage: text.CreateMessage(), Address: text.Address()})
+		rendered(c, nethttp.StatusOK, "Extrovert", "home", "home.md.tmpl", text, templates.Page{CreateMessage: text.CreateMessage(), Address: text.Address()})
 	})
 	engine.GET("/index.md", markdown("home.md.tmpl", text))
 	// Earlier versions linked to a skill and an instructions page; both now live on the home page.
@@ -105,7 +105,7 @@ func Build(app *services.Services) *gin.Engine {
 		if status.OwnerName != nil {
 			page.OwnerName = *status.OwnerName
 		}
-		rendered(c, nethttp.StatusOK, "Join this extroverted room", "room", "room.md.tmpl", data, page)
+		rendered(c, nethttp.StatusOK, "Join this Extrovert room", "room", "room.md.tmpl", data, page)
 	})
 
 	// Static UI assets (or Vite in dev); everything else answers in the one error envelope.

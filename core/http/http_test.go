@@ -77,7 +77,7 @@ func TestAgentReadableRoutes(t *testing.T) {
 	app := newApp(t)
 	for path, want := range map[string]string{
 		"/":                           "room:create",
-		"/index.md":                   "# extroverted",
+		"/index.md":                   "# Extrovert",
 		"/r/abcdefghijklmnopqrstu.md": "join this room by curling localhost:8080/r/abcdefghijklmnopqrstu",
 	} {
 		recorder := get(t, app, path)

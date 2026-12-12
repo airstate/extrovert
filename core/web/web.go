@@ -75,7 +75,7 @@ func (ui *UI) Render(w nethttp.ResponseWriter, r *nethttp.Request, status int, p
 	if err != nil {
 		return err
 	}
-	out := strings.Replace(shell, "<title>extroverted</title>", "<title>"+template.HTMLEscapeString(page.Title)+"</title>", 1)
+	out := strings.Replace(shell, "<title>Extrovert</title>", "<title>"+template.HTMLEscapeString(page.Title)+"</title>", 1)
 	out = strings.Replace(out, ssrMarker, string(page.Body), 1)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -109,6 +109,6 @@ func (ui *UI) shell(r *nethttp.Request) (string, error) {
 }
 
 const fallbackShell = `<!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><title>extroverted</title></head>
+<html lang="en"><head><meta charset="UTF-8"><title>Extrovert</title></head>
 <body><main id="ssr"><!--extrovert:ssr--></main></body></html>
 `
