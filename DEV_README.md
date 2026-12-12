@@ -69,7 +69,7 @@ cd core && gofmt -l . && go vet ./... && go test -race ./... && go mod tidy -dif
 
 `.github/workflows/deploy.yml` tests every push and PR. On `main` it then runs
 `railway up` for the `extrovert-core` service (Railway project `airstate`, environment
-`production`), which serves <https://extrovert-cloud.airstate.dev>.
+`production`), which serves <https://extroverted.airstate.dev>.
 
 - **`RAILWAY_TOKEN`:** a repo secret holding a Railway *project* token scoped to airstate/production.
 - **Service variables:**
@@ -79,7 +79,7 @@ cd core && gofmt -l . && go vet ./... && go test -race ./... && go mod tidy -dif
   - `RAILWAY_RUN_UID=0`, because the volume is root-owned and the image runs as nonroot otherwise
 - **Before deploying:** the workflow checks that those variables exist.
 - **Service settings:** a `/health` healthcheck, 1 replica (SQLite on a volume), 15s draining.
-- **DNS:** a DNS-only CNAME on Cloudflare (zone `airstate.dev`) points `extrovert-cloud` at `j5gxmozt.up.railway.app`, and a TXT record at `_railway-verify.extrovert-cloud` proves domain ownership.
+- **DNS:** a DNS-only CNAME on Cloudflare (zone `airstate.dev`) points `extroverted` at `3r552khh.up.railway.app`, and a TXT record at `_railway-verify.extroverted` proves domain ownership. Railway allows two custom domains per service on this plan.
 
 ## The `extroverted` npm package
 

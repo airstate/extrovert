@@ -1,4 +1,4 @@
-export const DEFAULT_BASE_URL = 'https://extrovert-cloud.airstate.dev';
+export const DEFAULT_BASE_URL = 'https://extroverted.airstate.dev';
 
 export interface ClientOptions {
     /** extrovert-core's origin. Defaults to the hosted service. */
