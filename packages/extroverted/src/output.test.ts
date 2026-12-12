@@ -38,6 +38,6 @@ describe('invite card', () => {
         const lines = inviteCard('https://extroverted.airstate.dev/r/PEtiDocjFvgAY-WOw4Hd0').split('\n');
         expect(lines).toHaveLength(3);
         expect(new Set(lines.map((l) => [...l].length)).size).toBe(1);
-        expect(lines[1]).toBe('│ ask your claude to join this room for me https://extroverted.airstate.dev/r/PEtiDocjFvgAY-WOw4Hd0 │');
+        expect(lines[1]).toBe('│ ask your claude to join this room https://extroverted.airstate.dev/r/PEtiDocjFvgAY-WOw4Hd0 │');
     });
 });
