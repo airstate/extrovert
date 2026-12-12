@@ -107,7 +107,8 @@ func (ui *UI) shell(r *nethttp.Request) (string, error) {
 	if ui.devURL == "" {
 		raw, err := dist.ReadFile("dist/index.html")
 		if err != nil {
-			return "", fmt.Errorf("ui not built (run the ui build): %w", err)
+			// No UI build embedded (go test, go run): pages still carry their server-rendered text.
+			return fallbackShell, nil
 		}
 		return string(raw), nil
 	}
@@ -125,3 +126,8 @@ func (ui *UI) shell(r *nethttp.Request) (string, error) {
 	raw, err := io.ReadAll(res.Body)
 	return string(raw), err
 }
+
+const fallbackShell = `<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><title>extroverted</title><!--extrovert:config--></head>
+<body><main id="ssr"><!--extrovert:ssr--></main></body></html>
+`

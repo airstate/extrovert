@@ -39,7 +39,7 @@ func TestLandingPageIsServerRendered(t *testing.T) {
 func TestHealth(t *testing.T) {
 	recorder := get(t, newApp(t), "/health")
 	require.Equal(t, nethttp.StatusOK, recorder.Code)
-	assert.JSONEq(t, `{"ok":true}`, recorder.Body.String())
+	assert.JSONEq(t, `{"ok":true,"commit":"dev"}`, recorder.Body.String())
 }
 
 func TestHealthFailsWhenDatabaseIsGone(t *testing.T) {

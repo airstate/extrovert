@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"core/buildinfo"
 	"core/services"
 	"core/templates"
 	"core/web"
@@ -104,7 +105,7 @@ func health(app *services.Services) gin.HandlerFunc {
 			c.JSON(nethttp.StatusServiceUnavailable, gin.H{"ok": false})
 			return
 		}
-		c.JSON(nethttp.StatusOK, gin.H{"ok": true})
+		c.JSON(nethttp.StatusOK, gin.H{"ok": true, "commit": buildinfo.Commit()})
 	}
 }
 

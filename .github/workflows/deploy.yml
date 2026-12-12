@@ -137,19 +137,26 @@ jobs:
             # ATTACHED, unlike mono-ng's `--detach`: with one service there is no
             # runner time to save, and attached the job streams the build and
             # fails when the Railway build or healthcheck fails.
+            # /health reports this, so the smoke test can tell the new build from the old one.
+            - name: Stamp the commit
+              run: echo "${{ github.sha }}" > core/buildinfo/commit.txt
+
             - name: Deploy
               run: railway up -s extrovert-core --ci -m "${{ github.sha }}"
 
+            # `railway up --ci` can return before traffic moves to the new build, so wait
+            # until /health reports this exact commit.
             - name: Smoke test
               shell: bash
               run: |
-                  for attempt in $(seq 1 30); do
-                      if curl -fsS https://extroverted.airstate.dev/health; then
-                          echo
+                  for attempt in $(seq 1 60); do
+                      live="$(curl -fsS https://extroverted.airstate.dev/health | jq -r '.commit // empty' || true)"
+                      if [[ "$live" == "$GITHUB_SHA" ]]; then
                           echo "deployed ${GITHUB_SHA} -> https://extroverted.airstate.dev" >> "$GITHUB_STEP_SUMMARY"
                           exit 0
                       fi
+                      echo "live commit: ${live:-unreachable}; waiting for ${GITHUB_SHA}"
                       sleep 10
                   done
-                  echo "::error::https://extroverted.airstate.dev/health did not answer ok"
+                  echo "::error::https://extroverted.airstate.dev/health never reported ${GITHUB_SHA}"
                   exit 1
