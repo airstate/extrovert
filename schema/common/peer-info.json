@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/common/peer-info.json",
+  "title": "PeerInfo",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "identityKey", "userName", "alias"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z2-7]{26}$" },
+    "identityKey": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+    "userName": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "alias": { "type": "string", "minLength": 1, "maxLength": 64 }
+  }
+}

@@ -3,3 +3,5 @@
 packages:
     - core
     - packages/*
+    - ui
+    - tools/schema-gen

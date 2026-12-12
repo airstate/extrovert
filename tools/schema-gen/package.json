@@ -1,0 +1,13 @@
+{
+    "name": "@extrovert/schema-gen",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "gen": "node gen.mjs"
+    },
+    "devDependencies": {
+        "ajv": "8.20.0",
+        "ajv-formats": "^3.0.1",
+        "json-schema-to-typescript": "16.0.0"
+    }
+}

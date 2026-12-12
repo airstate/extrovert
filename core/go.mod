@@ -7,6 +7,7 @@ require (
 	github.com/go-jet/jet/v2 v2.16.1
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/rs/zerolog v1.35.1
+	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/sync v0.25.0

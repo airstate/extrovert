@@ -23,7 +23,7 @@ export interface Envelope {
 }
 
 export class RatchetError extends Error {
-    constructor(readonly code: 'no_key' | 'wrong_recipient' | 'wrong_sender' | 'unknown_epoch' | 'replay' | 'decrypt_failed') {
+    constructor(readonly code: 'no_key' | 'wrong_recipient' | 'wrong_sender' | 'unknown_epoch' | 'replay' | 'too_far_ahead' | 'decrypt_failed') {
         super(code);
     }
 }
@@ -88,6 +88,8 @@ export function open(ctx: Context, pair: PairState, envelope: Envelope, now: num
         const { [String(n)]: _used, ...rest } = keys.skipped;
         updated = { ...keys, skipped: rest };
     } else {
+        // n is only authenticated after decryption, so bound the work before deriving anything.
+        if (n - keys.recv.n - 1 > MAX_SKIPPED) throw new RatchetError('too_far_ahead');
         let ck = fromB64u(keys.recv.ck);
         const skipped = { ...keys.skipped };
         for (let i = keys.recv.n + 1; i < n; i++) {

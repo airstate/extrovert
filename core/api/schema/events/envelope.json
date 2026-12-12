@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/events/envelope.json",
+  "title": "EventEnvelope",
+  "description": "Every SSE event. 'data' is validated against events/<type>.json; there is no oneOf so every generator can handle it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["seq", "at", "type", "data"],
+  "properties": {
+    "seq": { "type": "integer", "minimum": 1 },
+    "at": { "type": "string", "format": "date-time" },
+    "type": { "type": "string", "enum": ["peer-entered", "message"] },
+    "data": { "type": "object" }
+  }
+}

@@ -46,6 +46,9 @@
         "@noble/curves": "2.5.0",
         "@noble/hashes": "2.5.0",
         "@types/node": "24.19.5",
+        "ajv": "8.20.0",
+        "ajv-formats": "^3.0.1",
+        "tsdown": "0.23.10",
         "typescript": "7.0.2",
         "vitest": "5.1.2"
     }

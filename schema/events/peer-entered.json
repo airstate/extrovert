@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/events/peer-entered.json",
+  "title": "PeerEnteredEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["peer"],
+  "properties": { "peer": { "$ref": "../common/peer-info.json" } }
+}

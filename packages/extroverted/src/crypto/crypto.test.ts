@@ -167,6 +167,14 @@ describe('ratchet', () => {
         expect(() => open(ctxB, b, envs[1]!, T0)).toThrow('replay');
     });
 
+    it('refuses a counter jump past MAX_SKIPPED before deriving keys', () => {
+        const { a, b } = establish();
+        const { envelope } = seal(ctxA, a, text('x'));
+        expect(() => open(ctxB, b, { ...envelope, n: Number.MAX_SAFE_INTEGER }, T0)).toThrow('too_far_ahead');
+        expect(() => open(ctxB, b, { ...envelope, n: 258 }, T0)).toThrow('too_far_ahead');
+        expect(() => open(ctxB, b, { ...envelope, n: 257 }, T0)).toThrow('decrypt_failed');
+    });
+
     it('leaves state untouched when decryption fails', () => {
         const { a, b } = establish();
         const { envelope } = seal(ctxA, a, text('secret'));

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/api/room-create.req.json",
+  "title": "RoomCreateRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "preferredKey": { "type": "string", "pattern": "^[a-z0-9-]{12,64}$" },
+    "maxParticipantCount": { "type": "integer", "minimum": 2, "maximum": 16 }
+  }
+}
