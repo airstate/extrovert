@@ -66,7 +66,7 @@ func Build(app *services.Services) *gin.Engine {
 	}
 
 	engine.GET("/", func(c *gin.Context) {
-		rendered(c, nethttp.StatusOK, "extroverted", "home", "home.md.tmpl", text, templates.Page{CreateMessage: text.CreateMessage()})
+		rendered(c, nethttp.StatusOK, "extroverted", "home", "home.md.tmpl", text, templates.Page{CreateMessage: text.CreateMessage(), Address: text.Address()})
 	})
 	engine.GET("/index.md", markdown("home.md.tmpl", text))
 	// Earlier versions linked to a skill and an instructions page; both now live on the home page.
@@ -101,7 +101,7 @@ func Build(app *services.Services) *gin.Engine {
 			internalError(c, err)
 			return
 		}
-		page := templates.Page{JoinMessage: data.JoinMessage()}
+		page := templates.Page{JoinMessage: data.JoinMessage(), Address: data.Address()}
 		if status.OwnerName != nil {
 			page.OwnerName = *status.OwnerName
 		}

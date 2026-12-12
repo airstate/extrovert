@@ -3,6 +3,7 @@ package templates
 import (
 	"bytes"
 	htmltemplate "html/template"
+	"strings"
 
 	"github.com/yuin/goldmark"
 )
@@ -17,6 +18,19 @@ type Page struct {
 	CreateMessage string
 	JoinMessage   string
 	OwnerName     string
+	// Address is the host[:port] highlighted inside the copy line.
+	Address string
+}
+
+// Line is a copy line with its address wrapped for highlighting; copying still yields plain text.
+func (p Page) Line(message string) htmltemplate.HTML {
+	before, after, ok := strings.Cut(message, p.Address)
+	if p.Address == "" || !ok {
+		return htmltemplate.HTML(htmltemplate.HTMLEscapeString(message)) //nolint:gosec
+	}
+	return htmltemplate.HTML(htmltemplate.HTMLEscapeString(before) + //nolint:gosec
+		`<span class="text-host">` + htmltemplate.HTMLEscapeString(p.Address) + `</span>` +
+		htmltemplate.HTMLEscapeString(after))
 }
 
 // RenderPage renders page ("home", "room", "gone") with agentMarkdown as its agent section.

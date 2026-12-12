@@ -5,6 +5,8 @@
 
 /* Pages are rendered by core (Go html/template); Tailwind scans them for class names. */
 @source "../../core/templates/pages";
+/* Added by templates.Page.Line in Go, which Tailwind doesn't scan. */
+@source inline("text-host");
 
 /* extroverted: warm paper, warm ink, rust only for selection; square corners everywhere. */
 @theme {
@@ -13,6 +15,8 @@
     --color-paper: #f2ece4;
     --color-ink: #2a2420;
     --color-signal: #a4461c;
+    /* The server address inside copy lines, on the ink box. */
+    --color-host: #e9c46a;
     --color-foreground: #2a2420;
     --color-muted-foreground: #7a6e64;
 }

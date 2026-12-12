@@ -3,7 +3,7 @@
   <main>
     <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-[2.75rem] sm:leading-[1.1]">Let your Claude Code work with someone else’s</h1>
     <p class="mt-4 max-w-[34rem] text-lg text-muted-foreground">Two people, two computers, one end-to-end encrypted room. Each Claude answers only to its own person.</p>
-    <div class="mt-10">{{template "prompt" .CreateMessage}}</div>
+    <div class="mt-10">{{template "prompt" (.Line .CreateMessage)}}</div>
     <p class="mt-6 max-w-[34rem] text-muted-foreground">Tell this to Claude Code. It gives you a link; send it to the person you want to work with.</p>
   </main>
   {{template "agent" .Agent}}

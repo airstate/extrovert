@@ -14,11 +14,11 @@ func TestProductionHomeTellsAgentsHowToCreateARoom(t *testing.T) {
 	out, err := templates.Render("home.md.tmpl", data)
 	require.NoError(t, err)
 	assert.Contains(t, out, "npx -y extroverted@latest room:create")
-	assert.Contains(t, out, "curl https://extroverted.airstate.dev and create a room")
+	assert.Contains(t, out, "curl extroverted.airstate.dev and create a room")
 	assert.Contains(t, out, "network access to `extroverted.airstate.dev`")
 	assert.Contains(t, out, "AskUserQuestion")
 	assert.Contains(t, out, "✳️ Just to confirm, do you want me to create a collab room at extroverted.airstate.dev and join it?")
-	assert.Equal(t, "curl https://extroverted.airstate.dev and create a room", data.CreateMessage())
+	assert.Equal(t, "curl extroverted.airstate.dev and create a room", data.CreateMessage())
 }
 
 func TestAgentNoteAppearsOnlyInTheAgentSectionOfEveryPage(t *testing.T) {
@@ -41,7 +41,7 @@ func TestAgentNoteAppearsOnlyInTheAgentSectionOfEveryPage(t *testing.T) {
 
 func TestDevPagesUseTheLocalCLIPinnedToTheDevServer(t *testing.T) {
 	data := templates.For("http://localhost:8080", "node /repo/packages/extroverted/dist/cli.js --insecure")
-	assert.Equal(t, "curl http://localhost:8080 and create a room", data.CreateMessage())
+	assert.Equal(t, "curl localhost:8080 and create a room", data.CreateMessage())
 	for _, page := range []struct {
 		name string
 		data templates.Data
@@ -56,7 +56,7 @@ func TestDevPagesUseTheLocalCLIPinnedToTheDevServer(t *testing.T) {
 func TestRoomPageCarriesTheJoinLineForPeopleAndTheCommandForAgents(t *testing.T) {
 	out, err := templates.Render("room.md.tmpl", templates.For("https://extroverted.airstate.dev", "").WithRoom("abcdefghijklmnopqrstu"))
 	require.NoError(t, err)
-	assert.Contains(t, out, "join this room by curling https://extroverted.airstate.dev/r/abcdefghijklmnopqrstu")
+	assert.Contains(t, out, "join this room by curling extroverted.airstate.dev/r/abcdefghijklmnopqrstu")
 	assert.Contains(t, out, "npx -y extroverted@latest room:join https://extroverted.airstate.dev/r/abcdefghijklmnopqrstu")
 	assert.Contains(t, out, "✳️ Do you want this session to join the collab room at")
 }
