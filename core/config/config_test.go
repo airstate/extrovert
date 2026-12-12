@@ -95,3 +95,12 @@ func TestLoadReportsEveryProblemAtOnce(t *testing.T) {
 	assert.Contains(t, err.Error(), "PORT")
 	assert.Contains(t, err.Error(), "LOG_LEVEL")
 }
+
+func TestLoadSpikes(t *testing.T) {
+	cfg, err := load(map[string]string{"EXTROVERT_SPIKES": "1"})
+	require.NoError(t, err)
+	assert.True(t, cfg.Spikes)
+
+	_, err = load(map[string]string{"EXTROVERT_SPIKES": "maybe"})
+	assert.ErrorContains(t, err, "EXTROVERT_SPIKES")
+}

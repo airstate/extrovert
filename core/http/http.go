@@ -26,6 +26,9 @@ func Build(app *services.Services) *gin.Engine {
 
 	engine.GET("/", hello(app))
 	engine.GET("/health", health(app))
+	if app.Config.Spikes {
+		engine.GET("/spike/sse", spikeSSE)
+	}
 
 	// One error shape everywhere: unknown routes answer in the same envelope.
 	engine.NoRoute(func(c *gin.Context) {

@@ -40,6 +40,7 @@ The dev image installs ravel with `go install` at the same pinned version and ru
 | `EXTROVERT_PORT` or `PORT`  | `8080`   | HTTP listener. `EXTROVERT_PORT` wins when both are set.              |
 | `LOG_LEVEL`                 | `info`   | `trace`, `debug`, `info`, `warn` or `error`.                         |
 | `SHUTDOWN_GRACE`            | `10s`    | How long in-flight requests get to finish on SIGTERM.                |
+| `EXTROVERT_SPIKES`          | off      | Phase 0 only: enables the `/spike/*` test routes. Being removed.                |
 
 Invalid values are all reported together at startup, and the process exits 1.
 

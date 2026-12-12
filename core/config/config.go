@@ -28,6 +28,8 @@ type Config struct {
 	Port           int
 	LogLevel       zerolog.Level
 	ShutdownGrace  time.Duration
+	// Spikes enables the temporary Phase 0 spike routes. Removed when Phase 0 ends.
+	Spikes bool
 }
 
 // Load builds a Config from lookup, which tests satisfy with a map. A blank value
@@ -80,6 +82,15 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 			note("SHUTDOWN_GRACE must be a positive duration such as 10s, got %q", raw)
 		} else {
 			cfg.ShutdownGrace = grace
+		}
+	}
+
+	if raw := get("EXTROVERT_SPIKES"); raw != "" {
+		spikes, err := strconv.ParseBool(raw)
+		if err != nil {
+			note("EXTROVERT_SPIKES must be a boolean such as 1 or 0, got %q", raw)
+		} else {
+			cfg.Spikes = spikes
 		}
 	}
 
