@@ -17,7 +17,7 @@ func TestProductionHomeTellsAgentsHowToCreateARoom(t *testing.T) {
 	assert.Contains(t, out, "create a room at extroverted.airstate.dev")
 	assert.Contains(t, out, "network access to `extroverted.airstate.dev`")
 	assert.Contains(t, out, "AskUserQuestion")
-	assert.Contains(t, out, "create a collab room at extroverted.airstate.dev and join it?")
+	assert.Contains(t, out, "✳️ Just to confirm, do you want me to create a collab room at extroverted.airstate.dev and join it?")
 	assert.Equal(t, "create a room at extroverted.airstate.dev", data.CreateMessage())
 }
 
