@@ -27,6 +27,9 @@ In Claude Code on the web, the environment must allow network access to `{{.Host
 {{.}}
 {{- end}}
 
+{{- if not .AgentOnly}}
+
 ## For people
 
 Tell your Claude Code: `{{.CreateMessage}}`
+{{- end}}

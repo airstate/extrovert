@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	nethttp "net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -39,13 +40,15 @@ func Build(app *services.Services) *gin.Engine {
 	registerAPI(engine, app)
 
 	text := templates.For(app.Config.PublicBaseURL, app.Config.DevCLI).WithAgentNote(app.Config.AgentNote)
+	// Markdown is for agents, so it carries only their instructions.
 	markdown := func(name string, data templates.Data) gin.HandlerFunc {
 		return func(c *gin.Context) {
-			out, err := templates.Render(name, data)
+			out, err := templates.Render(name, data.ForAgents())
 			if err != nil {
 				internalError(c, err)
 				return
 			}
+			c.Header("Vary", "User-Agent")
 			c.Data(nethttp.StatusOK, "text/markdown; charset=utf-8", []byte(out))
 		}
 	}
@@ -66,6 +69,11 @@ func Build(app *services.Services) *gin.Engine {
 	}
 
 	engine.GET("/", func(c *gin.Context) {
+		if !isBrowser(c.Request.UserAgent()) {
+			markdown("home.md.tmpl", text)(c)
+			return
+		}
+		c.Header("Vary", "User-Agent")
 		rendered(c, nethttp.StatusOK, "Extrovert", "home", "home.md.tmpl", text, templates.Page{CreateMessage: text.CreateMessage(), Address: text.Address()})
 	})
 	engine.GET("/index.md", markdown("home.md.tmpl", text))
@@ -81,14 +89,21 @@ func Build(app *services.Services) *gin.Engine {
 			c.JSON(nethttp.StatusNotFound, gin.H{"ok": false, "error": gin.H{"code": "not_found"}})
 			return
 		}
-		if asMarkdown {
+		status, err := app.Rooms.Status(c.Request.Context(), key)
+		var roomErr *rooms.Error
+		gone := errors.As(err, &roomErr) && roomErr.Status == nethttp.StatusNotFound
+		if asMarkdown || !isBrowser(c.Request.UserAgent()) {
+			if gone {
+				c.Header("Vary", "User-Agent")
+				c.Data(nethttp.StatusNotFound, "text/markdown; charset=utf-8", []byte(goneMarkdown))
+				return
+			}
 			markdown("room.md.tmpl", data)(c)
 			return
 		}
-		status, err := app.Rooms.Status(c.Request.Context(), key)
-		var roomErr *rooms.Error
-		if errors.As(err, &roomErr) && roomErr.Status == nethttp.StatusNotFound {
-			body, err := templates.RenderPage("gone", "# This room no longer exists\n\nTell your human to ask whoever sent the link for a new one.\n", templates.Page{})
+		c.Header("Vary", "User-Agent")
+		if gone {
+			body, err := templates.RenderPage("gone", goneMarkdown, templates.Page{})
 			if err == nil {
 				err = ui.Render(c.Writer, c.Request, nethttp.StatusNotFound, web.Page{Title: "This room no longer exists", Body: body})
 			}
@@ -177,4 +192,14 @@ func accessLog() gin.HandlerFunc {
 			Str("request_id", c.GetString(requestIDHeader)).
 			Msg("request")
 	}
+}
+
+const goneMarkdown = "# This room no longer exists\n\nTell your human to ask whoever sent the link for a new one.\n"
+
+// nonBrowser matches HTTP clients and agent fetchers; extrovert-web's worker uses the same list.
+var nonBrowser = regexp.MustCompile(`(?i)curl|wget|python|aiohttp|httpx|node|undici|axios|got\b|go-http|okhttp|java/|ruby|deno|bun/|httpie|libwww|powershell|claude|anthropic`)
+
+// isBrowser decides who gets the designed page; everything else gets the agent-only markdown.
+func isBrowser(userAgent string) bool {
+	return strings.Contains(userAgent, "Mozilla/") && !nonBrowser.MatchString(userAgent)
 }

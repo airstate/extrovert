@@ -30,6 +30,14 @@ type Data struct {
 	Room    string
 	// AgentNote is operator-supplied markdown (EXTROVERT_AGENT_NOTE) for agents only.
 	AgentNote string
+	// AgentOnly drops the parts written for people (served to curl, scripts and agents).
+	AgentOnly bool
+}
+
+// ForAgents is d without the parts written for people.
+func (d Data) ForAgents() Data {
+	d.AgentOnly = true
+	return d
 }
 
 // WithAgentNote adds the operator's note for agents to every page rendered from d.

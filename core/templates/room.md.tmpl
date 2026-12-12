@@ -1,10 +1,13 @@
 # Join this Extrovert room
 
+{{- if not .AgentOnly}}
+
 For people: paste this into Claude Code.
 
 ```
 {{.JoinMessage}}
 ```
+{{- end}}
 
 ## For Claude Code and other agents
 

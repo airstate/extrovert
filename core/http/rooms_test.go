@@ -482,12 +482,26 @@ func TestRoomPageIsFinishedHTMLWithHiddenAgentInstructions(t *testing.T) {
 	alice := e.machine("alice")
 	room := create(t, alice, map[string]any{})
 	alice.join(room)
-	res, err := nethttp.Get(e.server.URL + "/r/" + room)
-	require.NoError(t, err)
-	raw, _ := io.ReadAll(res.Body)
-	res.Body.Close()
-	page := string(raw)
-	assert.Equal(t, nethttp.StatusOK, res.StatusCode)
+	fetch := func(userAgent string) (int, string) {
+		req, err := nethttp.NewRequest(nethttp.MethodGet, e.server.URL+"/r/"+room, nil)
+		require.NoError(t, err)
+		req.Header.Set("User-Agent", userAgent)
+		res, err := nethttp.DefaultClient.Do(req)
+		require.NoError(t, err)
+		raw, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		return res.StatusCode, string(raw)
+	}
+
+	// curl and other non-browsers get only the agent instructions, as markdown.
+	status, agents := fetch("curl/8.7.1")
+	assert.Equal(t, nethttp.StatusOK, status)
+	assert.Contains(t, agents, "room:join "+origin+"/r/"+room)
+	assert.NotContains(t, agents, "For people")
+	assert.NotContains(t, agents, "<html")
+
+	status, page := fetch("Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/140 Safari/537.36")
+	assert.Equal(t, nethttp.StatusOK, status)
 	assert.Contains(t, page, `<span class="text-host">`+templates.Address(origin)+`</span>/r/`+room)
 	assert.Contains(t, page, "invited your Claude Code session")
 	assert.Contains(t, page, `<section class="sr-only" aria-label="Instructions for Claude Code and other agents">`)

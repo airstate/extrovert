@@ -23,17 +23,26 @@ func newApp(t *testing.T) *services.Services {
 	return app
 }
 
+const browserUA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/537.36 Chrome/140 Safari/537.36"
+
 func get(t *testing.T, app *services.Services, path string) *httptest.ResponseRecorder {
+	return getAs(t, app, path, "curl/8.7.1")
+}
+
+func getAs(t *testing.T, app *services.Services, path, userAgent string) *httptest.ResponseRecorder {
 	t.Helper()
 	recorder := httptest.NewRecorder()
-	http.Build(app).ServeHTTP(recorder, httptest.NewRequest(nethttp.MethodGet, path, nil))
+	req := httptest.NewRequest(nethttp.MethodGet, path, nil)
+	req.Header.Set("User-Agent", userAgent)
+	http.Build(app).ServeHTTP(recorder, req)
 	return recorder
 }
 
 func TestLandingPageIsServerRendered(t *testing.T) {
-	recorder := get(t, newApp(t), "/")
+	recorder := getAs(t, newApp(t), "/", browserUA)
 	require.Equal(t, nethttp.StatusOK, recorder.Code)
 	assert.Contains(t, recorder.Body.String(), "<h1>Extrovert</h1>")
+	assert.Contains(t, recorder.Header().Get("Vary"), "User-Agent")
 }
 
 func TestHealth(t *testing.T) {
@@ -75,20 +84,19 @@ func TestRequestIDIsEchoed(t *testing.T) {
 
 func TestAgentReadableRoutes(t *testing.T) {
 	app := newApp(t)
-	for path, want := range map[string]string{
-		"/":                           "room:create",
-		"/index.md":                   "# Extrovert",
-		"/r/abcdefghijklmnopqrstu.md": "join this room by curling localhost:8080/r/abcdefghijklmnopqrstu",
-	} {
+	for _, path := range []string{"/", "/index.md"} {
 		recorder := get(t, app, path)
 		require.Equal(t, nethttp.StatusOK, recorder.Code, path)
-		assert.Contains(t, recorder.Body.String(), want, path)
+		assert.Equal(t, "text/markdown; charset=utf-8", recorder.Header().Get("Content-Type"), path)
+		assert.Contains(t, recorder.Body.String(), "room:create", path)
+		assert.NotContains(t, recorder.Body.String(), "For people", path)
 	}
-	assert.Equal(t, "text/markdown; charset=utf-8", get(t, app, "/index.md").Header().Get("Content-Type"))
 
-	gone := get(t, app, "/r/abcdefghijklmnopqrstu")
-	assert.Equal(t, nethttp.StatusNotFound, gone.Code)
-	assert.Contains(t, gone.Body.String(), "This room no longer exists")
+	for _, ua := range []string{"curl/8.7.1", browserUA} {
+		gone := getAs(t, app, "/r/abcdefghijklmnopqrstu", ua)
+		assert.Equal(t, nethttp.StatusNotFound, gone.Code, ua)
+		assert.Contains(t, gone.Body.String(), "This room no longer exists", ua)
+	}
 }
 
 func TestOldSkillAndInstructionsLinksRedirectHome(t *testing.T) {
