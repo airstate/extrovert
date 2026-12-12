@@ -9,7 +9,8 @@ import { call } from './http.js';
 import { loadIdentity } from './identity-store.js';
 import { cliCommand, roomUrl } from './invocation.js';
 import { monitor } from './monitor.js';
-import { emit, empty, fence, tag } from './output.js';
+import { cleanName, defaultAlias, defaultUserName } from './names.js';
+import { emit, empty, tag } from './output.js';
 import { newBid, Room } from './room.js';
 import { resolveTarget } from './server.js';
 
@@ -51,9 +52,8 @@ export async function create(g: Globals, opts: { preferredKey?: string | undefin
         ...(opts.maxParticipantCount ? { maxParticipantCount: opts.maxParticipantCount } : {}),
     }, V.validateRoomCreateResponse);
     const cmd = cliCommand(insecure(g));
-    emit(tag('room-created', { room: res.room.key, url: res.room.url, max: res.room.maxParticipants, owner: identity.machineId },
-        `Created room ${res.room.key}; you own it. Now start its monitor with the Monitor tool (timeout 30 minutes): \`${cmd} room:join ${res.room.url} --representing-user-name "<your human's name>" --alias "<a short name for this session>"\`. Give your human this message to send to the person they want to work with:`,
-        fence(res.joinMessage, 'text')));
+    emit(tag('room-created', { room: res.room.key, url: res.room.url, max: res.room.maxParticipants },
+        `Created room ${res.room.key}; you own it. Start its monitor with the Monitor tool (timeout 30 minutes): \`${cmd} room:join ${res.room.url}\`. Then tell your human only this: "Send this link to the person you want to work with: ${res.room.url}"`));
     return 0;
 }
 
@@ -61,8 +61,8 @@ export function join(g: Globals, roomArg: string, opts: { representingUserName?:
     const room = openRoom(g, roomArg);
     const profile = room.state.profile();
     return monitor(room, {
-        userName: opts.representingUserName ?? profile.userName,
-        alias: opts.alias ?? profile.alias,
+        userName: cleanName(opts.representingUserName) ?? profile.userName ?? defaultUserName(),
+        alias: cleanName(opts.alias) ?? profile.alias ?? defaultAlias(),
         durationMs: parseDuration(opts.duration),
         insecure: insecure(g),
     });

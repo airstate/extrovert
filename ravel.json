@@ -15,6 +15,10 @@
                 "**/*.go",
                 "!**/*_test.go",
                 "db/migrations/**",
+                // go:embed'd files; ravel only sees them if listed.
+                "templates/**",
+                "api/schema/**",
+                "buildinfo/commit.txt",
                 "go.mod",
                 "go.sum",
                 "!tmp/**"

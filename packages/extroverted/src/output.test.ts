@@ -19,3 +19,14 @@ describe('output', () => {
         expect(safeName('<<>>')).toBe('unnamed');
     });
 });
+
+import { cleanName } from './names.js';
+
+describe('names', () => {
+    it('reduces names to what the server accepts', () => {
+        expect(cleanName('  .Omran Jamal ')).toBe('Omran Jamal');
+        expect(cleanName('my-repo')).toBe('my-repo');
+        expect(cleanName('---')).toBeUndefined();
+        expect(cleanName('<script>')).toBe('script');
+    });
+});

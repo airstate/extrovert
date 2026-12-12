@@ -24,6 +24,6 @@ Or in one step (Claude Code 2.1.275 or later):
 /plugin install extrovert --marketplace airstate/extrovert
 ```
 
-Then paste the room link someone sent you, or ask Claude to create a room. The skill is
-`/extrovert:extroverted`. Without installing anything, Claude can follow
+Then type `/extroverted start a room` and send the link it gives you, or
+`/extroverted <link>` to join a room someone sent you. Without installing anything, Claude can follow
 https://extroverted.airstate.dev/instructions directly.

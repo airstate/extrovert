@@ -32,7 +32,8 @@ type Data struct {
 // For returns the data for a server: devCLI non-empty means local development.
 func For(baseURL, devCLI string) Data {
 	if devCLI != "" {
-		return Data{BaseURL: baseURL, CLI: devCLI, Dev: true}
+		// Pin the server: without it the CLI defaults to production (room:create has no URL to go by).
+		return Data{BaseURL: baseURL, CLI: devCLI + " --server " + baseURL, Dev: true}
 	}
 	return Data{BaseURL: baseURL, CLI: ProductionCLI}
 }

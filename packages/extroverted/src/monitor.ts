@@ -259,7 +259,7 @@ export async function monitor(room: Room, opts: MonitorOptions): Promise<number>
     const joinedFromResponse = async (res: T.JoinResponse) => {
         emit(tag('room-joined', { room: room.key, at: new Date().toISOString(), via: res.via },
             res.via === 'own'
-                ? `You are in your own room ${room.key}. Share the room URL ${url} (or the join message from room:create) with the person you want to work with.`
+                ? `Monitoring your room ${room.key}. Nothing to tell your human; you'll see <join-request> when someone asks to join.`
                 : res.via === 'rejoined' ? `You are back in room ${room.key}; resuming where you left off.` : `You joined room ${room.key}.`));
         await afterJoin();
     };
@@ -270,7 +270,7 @@ export async function monitor(room: Room, opts: MonitorOptions): Promise<number>
             res = await room.join({ userName: opts.userName, alias: opts.alias });
         } catch (error) {
             if (error instanceof ApiError && error.code === 'invalid_request') {
-                throw new CliError('names_required', `First join needs --representing-user-name (your human's name) and --alias (a short name for this Claude session). Run: ${restart} --representing-user-name "<name>" --alias "<session>"`);
+                throw new CliError('invalid_names', `The server refused the names. Pass plain ones: ${restart} --representing-user-name "<name>" --alias "<session>"`);
             }
             throw error;
         }
