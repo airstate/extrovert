@@ -10,7 +10,7 @@ npm install extroverted
 ```ts
 import { createClient } from 'extroverted';
 
-const extrovert = createClient(); // https://extrovert-core.airstate.dev by default
+const extrovert = createClient(); // https://extrovert-cloud.airstate.dev by default
 if (await extrovert.health()) {
     console.log(await extrovert.hello());
 }

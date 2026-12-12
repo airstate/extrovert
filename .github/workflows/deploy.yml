@@ -87,7 +87,7 @@ jobs:
         runs-on: ubuntu-24.04
         environment:
             name: production
-            url: https://extrovert-core.airstate.dev
+            url: https://extrovert-cloud.airstate.dev
         env:
             # A PROJECT token (airstate project, production environment).
             # RAILWAY_API_TOKEN is the account-level one and is not what this needs.
@@ -139,12 +139,12 @@ jobs:
               shell: bash
               run: |
                   for attempt in $(seq 1 30); do
-                      if curl -fsS https://extrovert-core.airstate.dev/health; then
+                      if curl -fsS https://extrovert-cloud.airstate.dev/health; then
                           echo
-                          echo "deployed ${GITHUB_SHA} -> https://extrovert-core.airstate.dev" >> "$GITHUB_STEP_SUMMARY"
+                          echo "deployed ${GITHUB_SHA} -> https://extrovert-cloud.airstate.dev" >> "$GITHUB_STEP_SUMMARY"
                           exit 0
                       fi
                       sleep 10
                   done
-                  echo "::error::https://extrovert-core.airstate.dev/health did not answer ok"
+                  echo "::error::https://extrovert-cloud.airstate.dev/health did not answer ok"
                   exit 1

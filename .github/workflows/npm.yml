@@ -5,8 +5,10 @@ name: npm / extroverted
 # not have yet. Bump the version to release; nothing else triggers a publish.
 #
 # Publishing uses npm trusted publishing (GitHub OIDC): no npm token is stored
-# anywhere. The trusted publisher on npmjs.com names this repository and this
-# workflow file (npm.yml), with no environment restriction.
+# anywhere. The trusted publisher on npmjs.com names this repository, this
+# workflow file (npm.yml) and the `npm` environment, and that GitHub environment
+# only admits `main`: a branch that edits this file cannot obtain a token npm
+# accepts.
 on:
     push:
         branches: [main]

@@ -1,6 +1,6 @@
 {
     "name": "extroverted",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "description": "Client for extrovert: lets Claude Code sessions across computers and accounts collaborate.",
     "license": "MIT",
     "repository": {
@@ -26,7 +26,7 @@
         }
     },
     "bin": {
-        "extroverted": "./dist/cli.js"
+        "extroverted": "dist/cli.js"
     },
     "files": [
         "dist",
