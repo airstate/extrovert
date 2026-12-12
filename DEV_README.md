@@ -64,3 +64,19 @@ introspects that, so it needs no running database and always matches the migrati
 ```bash
 cd core && gofmt -l . && go vet ./... && go test -race ./... && go mod tidy -diff
 ```
+
+## Deploying
+
+`.github/workflows/deploy.yml` tests every push and PR. On `main` it then runs
+`railway up` for the `extrovert-core` service (Railway project `airstate`, environment
+`production`), which serves <https://extrovert-core.airstate.dev>.
+
+- **`RAILWAY_TOKEN`:** a repo secret holding a Railway *project* token scoped to airstate/production.
+- **Service variables:**
+  - `RAILWAY_DOCKERFILE_PATH=Dockerfile-core`
+  - `EXTROVERT_PERSISTENCE_DIR=/persistence`, where the `extrovert-core-volume` volume is mounted
+  - `EXTROVERT_PORT=8080`, which matches the domain's target port
+  - `RAILWAY_RUN_UID=0`, because the volume is root-owned and the image runs as nonroot otherwise
+- **Before deploying:** the workflow checks that those variables exist.
+- **Service settings:** a `/health` healthcheck, 1 replica (SQLite on a volume), 15s draining.
+- **DNS:** a DNS-only CNAME on Cloudflare (zone `airstate.dev`) points at `v80cadar.up.railway.app`, and a TXT record at `_railway-verify.extrovert-core` proves domain ownership.

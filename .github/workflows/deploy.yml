@@ -1,0 +1,144 @@
+name: CI / Deploy
+
+# Tests every push and PR; deploys extrovert-core to Railway (project airstate,
+# environment production) on `main` only. Modeled on social-square/mono-ng's
+# deploy.yml.
+#
+# Note: this file must already exist ON `main` for the `push` trigger to fire.
+on:
+    push:
+        branches: [main]
+    pull_request:
+        types: [opened, synchronize, reopened, ready_for_review]
+    workflow_dispatch:
+
+concurrency:
+    # Two `railway up`s landing out of order would leave an older build live.
+    # PRs cancel freely; `main` queues.
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+    contents: read
+
+jobs:
+    test:
+        name: Test core
+        runs-on: ubuntu-24.04
+        # Module mode, as the production image builds.
+        env:
+            GOWORK: 'off'
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-go@v5
+              with:
+                  go-version-file: core/go.mod
+                  cache-dependency-path: core/go.sum
+
+            - name: Format
+              shell: bash
+              run: |
+                  unformatted="$(gofmt -l core)"
+                  if [[ -n "$unformatted" ]]; then
+                      echo "::error::gofmt would rewrite these files; run 'gofmt -w' on them"
+                      echo "$unformatted"
+                      exit 1
+                  fi
+
+            - name: go mod tidy
+              working-directory: core
+              run: go mod tidy -diff
+
+            - name: Vet
+              working-directory: core
+              run: go vet ./...
+
+            # -race is not optional: extrovert is about concurrent sessions.
+            - name: Test
+              working-directory: core
+              run: go test -race ./...
+
+            # The generated jet code must be what the migrations produce.
+            - name: go-jet drift
+              working-directory: core
+              shell: bash
+              run: |
+                  go run ./db/gen
+                  if ! git diff --quiet -- db/gen; then
+                      echo "::error::db/gen is stale; run 'cd core && go run ./db/gen' and commit"
+                      git diff --stat -- db/gen
+                      exit 1
+                  fi
+
+            - name: Build the production image
+              run: docker build -f Dockerfile-core -t extrovert-core:ci .
+
+    deploy:
+        name: Deploy extrovert-core
+        needs: test
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        runs-on: ubuntu-24.04
+        environment:
+            name: production
+            url: https://extrovert-core.airstate.dev
+        env:
+            # A PROJECT token (airstate project, production environment).
+            # RAILWAY_API_TOKEN is the account-level one and is not what this needs.
+            RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        steps:
+            - uses: actions/checkout@v4
+
+            # PINNED: a floating major has dropped flags between two deploys before.
+            - name: Install Railway CLI
+              run: npm i -g @railway/cli@5.71.0
+
+            # Reads variable NAMES only; no value is printed. Without
+            # RAILWAY_DOCKERFILE_PATH Railway falls back to an auto-builder that
+            # produces something that starts and is not this app, and without
+            # the persistence dir the database would land on the ephemeral disk.
+            - name: Require deploy-time env
+              shell: bash
+              run: |
+                  set +e
+                  set -uo pipefail
+                  if [[ -z "${RAILWAY_TOKEN:-}" ]]; then
+                      echo "::error::secret RAILWAY_TOKEN is not set (Railway project token for airstate/production)"
+                      exit 1
+                  fi
+                  railway variables -s extrovert-core --kv > /tmp/have.txt 2> /tmp/why.txt
+                  status=$?
+                  if [[ "$status" -ne 0 ]]; then
+                      echo "::error::railway could not read variables for extrovert-core (exit $status); check RAILWAY_TOKEN"
+                      cat /tmp/why.txt
+                      exit 1
+                  fi
+                  missing=0
+                  for name in RAILWAY_DOCKERFILE_PATH EXTROVERT_PERSISTENCE_DIR RAILWAY_RUN_UID; do
+                      if ! grep -q "^${name}=" /tmp/have.txt; then
+                          echo "::error::extrovert-core is missing Railway variable $name"
+                          missing=1
+                      fi
+                  done
+                  rm -f /tmp/have.txt /tmp/why.txt
+                  exit "$missing"
+
+            # ATTACHED, unlike mono-ng's `--detach`: with one service there is no
+            # runner time to save, and attached the job streams the build and
+            # fails when the Railway build or healthcheck fails.
+            - name: Deploy
+              run: railway up -s extrovert-core --ci -m "${{ github.sha }}"
+
+            - name: Smoke test
+              shell: bash
+              run: |
+                  for attempt in $(seq 1 30); do
+                      if curl -fsS https://extrovert-core.airstate.dev/health; then
+                          echo
+                          echo "deployed ${GITHUB_SHA} -> https://extrovert-core.airstate.dev" >> "$GITHUB_STEP_SUMMARY"
+                          exit 0
+                      fi
+                      sleep 10
+                  done
+                  echo "::error::https://extrovert-core.airstate.dev/health did not answer ok"
+                  exit 1
