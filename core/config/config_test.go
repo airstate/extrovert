@@ -1,6 +1,7 @@
 package config_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -125,6 +126,16 @@ func TestLoadRoomTTL(t *testing.T) {
 		_, err = load(map[string]string{"EXTROVERT_ROOM_TTL": bad})
 		assert.ErrorContains(t, err, "EXTROVERT_ROOM_TTL", bad)
 	}
+}
+
+func TestLoadAgentNote(t *testing.T) {
+	cfg, err := load(map[string]string{"EXTROVERT_AGENT_NOTE": " Extrovert is the product. "})
+	require.NoError(t, err)
+	assert.Equal(t, "Extrovert is the product.", cfg.AgentNote)
+
+	_, err = load(map[string]string{"EXTROVERT_AGENT_NOTE": strings.Repeat("x", 4097)})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "EXTROVERT_AGENT_NOTE")
 }
 
 func TestLoadDevCLI(t *testing.T) {

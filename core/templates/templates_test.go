@@ -21,6 +21,24 @@ func TestProductionHomeTellsAgentsHowToCreateARoom(t *testing.T) {
 	assert.Equal(t, "curl https://extroverted.airstate.dev and create a room", data.CreateMessage())
 }
 
+func TestAgentNoteAppearsOnlyInTheAgentSectionOfEveryPage(t *testing.T) {
+	data := templates.For("https://extroverted.airstate.dev", "").WithAgentNote("Extrovert is the product name.")
+	for _, page := range []struct {
+		name string
+		data templates.Data
+	}{
+		{"home.md.tmpl", data},
+		{"room.md.tmpl", data.WithRoom("abcdefghijklmnopqrstu")},
+	} {
+		out, err := templates.Render(page.name, page.data)
+		require.NoError(t, err)
+		assert.Contains(t, out, "\n\nExtrovert is the product name.", page.name)
+	}
+	out, err := templates.Render("home.md.tmpl", templates.For("https://extroverted.airstate.dev", ""))
+	require.NoError(t, err)
+	assert.NotContains(t, out, "product name")
+}
+
 func TestDevPagesUseTheLocalCLIPinnedToTheDevServer(t *testing.T) {
 	data := templates.For("http://localhost:8080", "node /repo/packages/extroverted/dist/cli.js --insecure")
 	assert.Equal(t, "curl http://localhost:8080 and create a room", data.CreateMessage())

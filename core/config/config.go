@@ -14,6 +14,9 @@ import (
 	"github.com/rs/zerolog"
 )
 
+// maxAgentNote keeps EXTROVERT_AGENT_NOTE to a note, not a second page.
+const maxAgentNote = 4096
+
 const (
 	DefaultPersistenceDir = "./data"
 	DefaultPort           = 8080
@@ -40,6 +43,8 @@ type Config struct {
 	DevCLI string
 	// UIDevURL, when set, makes core proxy the UI to a running Vite dev server.
 	UIDevURL string
+	// AgentNote is extra markdown shown to agents (never people) on the home and room pages.
+	AgentNote string
 }
 
 // Load builds a Config from lookup, which tests satisfy with a map. A blank value
@@ -116,6 +121,12 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 	}
 
 	cfg.DevCLI = get("EXTROVERT_DEV_CLI")
+
+	if agentNote := get("EXTROVERT_AGENT_NOTE"); len(agentNote) > maxAgentNote {
+		note("EXTROVERT_AGENT_NOTE must be at most %d bytes, got %d", maxAgentNote, len(agentNote))
+	} else {
+		cfg.AgentNote = agentNote
+	}
 
 	if raw := get("EXTROVERT_UI_DEV_URL"); raw != "" {
 		parsed, err := url.Parse(raw)

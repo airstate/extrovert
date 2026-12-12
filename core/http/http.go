@@ -38,7 +38,7 @@ func Build(app *services.Services) *gin.Engine {
 	}
 	registerAPI(engine, app)
 
-	text := templates.For(app.Config.PublicBaseURL, app.Config.DevCLI)
+	text := templates.For(app.Config.PublicBaseURL, app.Config.DevCLI).WithAgentNote(app.Config.AgentNote)
 	markdown := func(name string, data templates.Data) gin.HandlerFunc {
 		return func(c *gin.Context) {
 			out, err := templates.Render(name, data)

@@ -24,3 +24,7 @@ Then follow what it prints: it tells you when the room's owner lets you in and h
 the other side. If the room is full or closed, it says so and keeps waiting: tell your human to
 ask the owner to make space, and leave the monitor running; it asks again by itself. When it
 prints `<monitor-ended>`, start it again the same way.
+{{- with .AgentNote}}
+
+{{.}}
+{{- end}}

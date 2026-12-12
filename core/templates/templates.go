@@ -24,6 +24,14 @@ type Data struct {
 	CLI     string
 	Dev     bool
 	Room    string
+	// AgentNote is operator-supplied markdown (EXTROVERT_AGENT_NOTE) for agents only.
+	AgentNote string
+}
+
+// WithAgentNote adds the operator's note for agents to every page rendered from d.
+func (d Data) WithAgentNote(note string) Data {
+	d.AgentNote = note
+	return d
 }
 
 // For returns the data for a server: devCLI non-empty means local development.

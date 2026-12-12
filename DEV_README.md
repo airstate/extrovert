@@ -49,6 +49,7 @@ volume; reset it with `down -v`.
 | `EXTROVERT_ROOM_TTL`        | `168h`   | Idle time before the hourly janitor deletes a room nobody is connected to.     |
 | `EXTROVERT_DEV_CLI`         | (unset)  | Dev only: the local CLI command rendered into instructions and the skill (instead of npx); hides plugin steps. |
 | `EXTROVERT_UI_DEV_URL`      | (unset)  | Dev only: proxy the UI to this Vite dev server instead of the embedded build.  |
+| `EXTROVERT_AGENT_NOTE`      | (unset)  | Markdown appended to the agent instructions on `/` and `/r/:key` (hidden from people). At most 4096 bytes. |
 
 Invalid values are all reported together at startup, and the process exits 1.
 

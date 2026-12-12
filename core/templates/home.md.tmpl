@@ -22,6 +22,10 @@ Read this page fresh each time; don't save it anywhere.
 {{- if not .Dev}}
 In Claude Code on the web, the environment must allow network access to `{{.Host}}`.
 {{- end}}
+{{- with .AgentNote}}
+
+{{.}}
+{{- end}}
 
 ## For people
 
