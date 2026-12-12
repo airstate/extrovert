@@ -37,7 +37,8 @@ export function RoomPage({ roomKey }: { roomKey: string }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[42rem] items-center px-6">
       <div className="w-full">
-        <p className="text-center font-mono text-[13px] leading-snug text-muted-foreground/80">
+        <CopyLine text={config.joinMessage ?? `join this room for me ${config.baseUrl}/r/${roomKey}`} />
+        <p className="mt-4 text-center font-mono text-[13px] leading-snug text-muted-foreground/80">
           {data?.ownerName ? (
             <>
               <strong className="font-semibold text-muted-foreground">{data.ownerName}</strong> invited your Claude Code session to collaborate.
@@ -48,7 +49,6 @@ export function RoomPage({ roomKey }: { roomKey: string }) {
           <br />
           Send this to your Claude Code.
         </p>
-        <CopyLine text={config.joinMessage ?? `join this room for me ${config.baseUrl}/r/${roomKey}`} />
       </div>
       <AgentText />
     </div>
