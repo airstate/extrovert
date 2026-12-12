@@ -84,13 +84,18 @@ func TestRequestIDIsEchoed(t *testing.T) {
 
 func TestAgentReadableRoutes(t *testing.T) {
 	app := newApp(t)
-	for _, path := range []string{"/", "/index.md"} {
-		recorder := get(t, app, path)
-		require.Equal(t, nethttp.StatusOK, recorder.Code, path)
-		assert.Equal(t, "text/markdown; charset=utf-8", recorder.Header().Get("Content-Type"), path)
-		assert.Contains(t, recorder.Body.String(), "room:create", path)
-		assert.NotContains(t, recorder.Body.String(), "For people", path)
-	}
+	agents := get(t, app, "/")
+	require.Equal(t, nethttp.StatusOK, agents.Code)
+	assert.Equal(t, "text/markdown; charset=utf-8", agents.Header().Get("Content-Type"))
+	assert.Contains(t, agents.Body.String(), "room:create")
+	assert.NotContains(t, agents.Body.String(), "For people")
+
+	// The .md version is the whole page, for anyone.
+	full := getAs(t, app, "/index.md", browserUA)
+	require.Equal(t, nethttp.StatusOK, full.Code)
+	assert.Equal(t, "text/markdown; charset=utf-8", full.Header().Get("Content-Type"))
+	assert.Contains(t, full.Body.String(), "room:create")
+	assert.Contains(t, full.Body.String(), "For people")
 
 	for _, ua := range []string{"curl/8.7.1", browserUA} {
 		gone := getAs(t, app, "/r/abcdefghijklmnopqrstu", ua)

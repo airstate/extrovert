@@ -40,10 +40,9 @@ func Build(app *services.Services) *gin.Engine {
 	registerAPI(engine, app)
 
 	text := templates.For(app.Config.PublicBaseURL, app.Config.DevCLI).WithAgentNote(app.Config.AgentNote)
-	// Markdown is for agents, so it carries only their instructions.
 	markdown := func(name string, data templates.Data) gin.HandlerFunc {
 		return func(c *gin.Context) {
-			out, err := templates.Render(name, data.ForAgents())
+			out, err := templates.Render(name, data)
 			if err != nil {
 				internalError(c, err)
 				return
@@ -70,7 +69,7 @@ func Build(app *services.Services) *gin.Engine {
 
 	engine.GET("/", func(c *gin.Context) {
 		if !isBrowser(c.Request.UserAgent()) {
-			markdown("home.md.tmpl", text)(c)
+			markdown("home.md.tmpl", text.ForAgents())(c)
 			return
 		}
 		c.Header("Vary", "User-Agent")
@@ -97,6 +96,9 @@ func Build(app *services.Services) *gin.Engine {
 				c.Header("Vary", "User-Agent")
 				c.Data(nethttp.StatusNotFound, "text/markdown; charset=utf-8", []byte(goneMarkdown))
 				return
+			}
+			if !asMarkdown {
+				data = data.ForAgents()
 			}
 			markdown("room.md.tmpl", data)(c)
 			return
