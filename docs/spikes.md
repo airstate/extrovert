@@ -84,3 +84,27 @@ Times are for `--help` on macOS against `extroverted@0.1.4` from the registry, c
     symlinks. The fix gives the store and every workspace `node_modules` its own volume.
 - **CI's deploy smoke test passed against the old instance.** `railway up --ci` returned before the new build was
   live. Phase 6 fix: `/health` reports the commit SHA, and CI waits for it.
+
+## S1 — SSE through Railway's edge (2026-12-12, 35-minute run; pass with required mitigations)
+
+Setup: `/spike/sse` on production (behind `EXTROVERT_SPIKES`) sends headers at once, a `:ping` every 15 s, and an
+event every 30 s, with `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no`. Clients
+(`spikes/s1-sse/client.mjs`) ran under node 24.12 and bun 1.3.8 with a hand-written parser. Logs are in
+`spikes/s1-sse/*.log`.
+
+- **No buffering.** Every live event arrived 0.45–0.6 s after its slot (that's the server's 1 s tick), with a 1 s
+  worst case. TTFB was about 1.1 s. The edge talks HTTP/1.1 to the origin and sets `X-Real-IP` (the client IP) and
+  `X-Forwarded-For`.
+- **The edge drops streams without warning, earlier than the documented 15 minutes.** Node's first stream ended after
+  11.2 min with `TypeError: terminated`. It reconnected with `Last-Event-ID` in 1.9 s, and the replay arrived with no
+  gap.
+- **Bun never noticed the same drop.** Its stream went silent at 16:14:30 (about 10 min in) and stayed silent with no
+  error for 20+ minutes: a half-open connection. With `timeout:false`, Bun's fetch waits forever.
+  - **Required:** a client-side liveness watchdog. Abort and reconnect when nothing arrives (pings included) for
+    45 s. The same signal drives `<connection-lost>`.
+- **Deploys.** The deploy at 16:30 cut Node's stream. The first reconnect got **502 after 16 s** while Railway
+  swapped instances. The retry 1 s later succeeded with no gap.
+  - **Required:** treat 502/503/504 and network errors as retryable, with backoff. Only 4xx is final.
+- **Conclusion:** SSE over Railway works, provided the client has a watchdog, resumes with `Last-Event-ID`, and
+  retries 5xx. The server's own 10-minute rollover stays, because it bounds the damage from half-open connections the
+  server can't see. A WebSocket fallback isn't needed.

@@ -28,3 +28,6 @@ spikes/s7-restart/starts.log
 
 # pnpm store, if one ever lands in the checkout
 .pnpm-store/
+
+# rtk/vitest JSON reports
+.vitest/
