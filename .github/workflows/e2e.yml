@@ -1,0 +1,46 @@
+name: E2E
+
+# A real core plus three simulated machines driving the built CLI (tools/e2e.sh): join
+# requests, key exchange, encrypted messages, resume, capacity, bans, back-pressure,
+# an outage and deletion.
+on:
+    push:
+        branches: [main]
+        paths: &e2e-paths
+            - core/**
+            - packages/extroverted/**
+            - schema/**
+            - tools/e2e.sh
+            - pnpm-lock.yaml
+            - .github/workflows/e2e.yml
+    pull_request:
+        types: [opened, synchronize, reopened, ready_for_review]
+        paths: *e2e-paths
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    e2e:
+        name: Rooms end to end
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+            - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+              with:
+                  node-version: 24
+                  cache: pnpm
+
+            - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+              with:
+                  go-version-file: core/go.mod
+                  cache-dependency-path: core/go.sum
+
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm --filter extroverted build
+            - run: bash tools/e2e.sh

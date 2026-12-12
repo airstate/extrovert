@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
+
 import { defineConfig } from 'tsdown';
+
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
 // One self-contained ESM file per entry: every dependency is bundled so `npx extroverted`
 // installs nothing at runtime.
@@ -12,4 +16,5 @@ export default defineConfig({
     fixedExtension: false,
     minify: true,
     noExternal: [/.*/],
+    define: { __EXTROVERT_VERSION__: JSON.stringify(version) },
 });
