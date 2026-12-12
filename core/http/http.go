@@ -10,6 +10,7 @@ import (
 
 	"core/db/gen/extrovert/table"
 	"core/services"
+	"core/web"
 
 	"github.com/gin-gonic/gin"
 	. "github.com/go-jet/jet/v2/sqlite"
@@ -30,11 +31,45 @@ func Build(app *services.Services) *gin.Engine {
 		engine.GET("/spike/sse", spikeSSE)
 	}
 
-	// One error shape everywhere: unknown routes answer in the same envelope.
+	ui, err := web.New(app.Config.PublicBaseURL, app.Config.UIDevURL)
+	if err != nil {
+		panic(err) // only a malformed dev URL, which config.Load already rejects
+	}
+	engine.GET("/instructions", page(ui, func(c *gin.Context) web.Page {
+		return web.Page{Title: "Join an extroverted room", Markdown: instructionsMarkdown(app.Config.PublicBaseURL, "")}
+	}))
+	engine.GET("/r/:key", page(ui, func(c *gin.Context) web.Page {
+		key := c.Param("key")
+		return web.Page{Title: "Room " + key, Room: key, Markdown: instructionsMarkdown(app.Config.PublicBaseURL, key)}
+	}))
+
+	// Static UI assets (or Vite in dev); everything else answers in the one error envelope.
 	engine.NoRoute(func(c *gin.Context) {
+		if c.Request.Method == nethttp.MethodGet && ui.HasAsset(c.Request.URL.Path) {
+			ui.Assets(c.Writer, c.Request)
+			return
+		}
 		c.JSON(nethttp.StatusNotFound, gin.H{"ok": false, "error": gin.H{"code": "not_found"}})
 	})
 	return engine
+}
+
+func page(ui *web.UI, build func(*gin.Context) web.Page) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if err := ui.Render(c.Writer, c.Request, build(c)); err != nil {
+			internalError(c, err)
+		}
+	}
+}
+
+// instructionsMarkdown is the S6 spike's stand-in for the Phase 4 templates.
+func instructionsMarkdown(baseURL, room string) string {
+	text := "# Join an extroverted room\n\nRun `npx -y extroverted@latest room:join <room-url>` from your Claude Code session.\n"
+	if room != "" {
+		text += "\nCopy this into your Claude Code session:\n\n```\nInstall the extroverted skill as described at " +
+			baseURL + "/instructions if it isn't installed, then join the room " + baseURL + "/r/" + room + "\n```\n"
+	}
+	return text
 }
 
 // hello records a visit and greets with the running count.

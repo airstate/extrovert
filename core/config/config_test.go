@@ -104,3 +104,23 @@ func TestLoadSpikes(t *testing.T) {
 	_, err = load(map[string]string{"EXTROVERT_SPIKES": "maybe"})
 	assert.ErrorContains(t, err, "EXTROVERT_SPIKES")
 }
+
+func TestLoadUIDevURL(t *testing.T) {
+	cfg, err := load(map[string]string{"EXTROVERT_UI_DEV_URL": "http://localhost:5173/"})
+	require.NoError(t, err)
+	assert.Equal(t, "http://localhost:5173", cfg.UIDevURL)
+
+	_, err = load(map[string]string{"EXTROVERT_UI_DEV_URL": "localhost:5173"})
+	assert.ErrorContains(t, err, "EXTROVERT_UI_DEV_URL")
+}
+
+func TestLoadPublicBaseURL(t *testing.T) {
+	cfg, err := load(map[string]string{"EXTROVERT_PUBLIC_BASE_URL": "HTTPS://Extroverted.AirState.dev/"})
+	require.NoError(t, err)
+	assert.Equal(t, "https://extroverted.airstate.dev", cfg.PublicBaseURL)
+
+	for _, bad := range []string{"extroverted.airstate.dev", "https://x.dev/path", "ftp://x.dev"} {
+		_, err = load(map[string]string{"EXTROVERT_PUBLIC_BASE_URL": bad})
+		assert.ErrorContains(t, err, "EXTROVERT_PUBLIC_BASE_URL", bad)
+	}
+}

@@ -1,0 +1,21 @@
+# Dev only: one container for the whole monorepo (Go core + Vite UI + CLI), driven by a
+# single `rav watch`. Production images are Dockerfile-core.
+FROM node:24-bookworm-slim
+
+RUN corepack enable && corepack prepare pnpm@10.32.1 --activate
+
+# procps: ravel's process-tree teardown shells out to `ps`.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl git procps \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=golang:1.27-bookworm /usr/local/go /usr/local/go
+ENV GOPATH=/go
+ENV PATH=/usr/local/go/bin:/go/bin:$PATH
+RUN echo 'export PATH=/usr/local/go/bin:/go/bin:$PATH' > /etc/profile.d/go.sh
+
+# ravel straight from GitHub at the version tools/ravel.sh pins. Linux needs no cgo
+# (inotify), so this is a static install of both `ravel` and `rav`.
+RUN CGO_ENABLED=0 go install github.com/airstate/ravelrepo/cmd/...@v0.1.2
+
+WORKDIR /app

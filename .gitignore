@@ -17,3 +17,14 @@ core/data/
 
 # TypeScript package build output
 packages/*/dist/
+
+# UI build output (embedded by core; .gitkeep lets go build run without it)
+core/web/dist/*
+!core/web/dist/.gitkeep
+
+# Spike scratch output
+spikes/s3-contract/dist/
+spikes/s7-restart/starts.log
+
+# pnpm store, if one ever lands in the checkout
+.pnpm-store/

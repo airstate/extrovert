@@ -1,13 +1,28 @@
-# ---- Stage 1: compile ----
+# ---- Stage 1: UI (Vite builds straight into core/web/dist for go:embed) ----
+FROM node:24-bookworm-slim AS ui
+
+RUN corepack enable && corepack prepare pnpm@10.32.1 --activate
+
+WORKDIR /app
+
+# Manifests first so the dependency layer caches until they change.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY ui/package.json ui/
+RUN pnpm install --frozen-lockfile --filter @extrovert/ui...
+
+COPY ui/ ui/
+RUN mkdir -p core/web && pnpm --filter @extrovert/ui build
+
+# ---- Stage 2: compile ----
 FROM golang:1.27 AS build
 
 WORKDIR /app
 
-# Module manifests first so `go mod download` caches until deps change.
 COPY core/go.mod core/go.sum ./
 RUN go mod download
 
 COPY core/ ./
+COPY --from=ui /app/core/web/dist ./web/dist
 
 # modernc sqlite is pure Go, so the binary stays static with cgo off.
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /extrovert .
@@ -15,7 +30,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /extrovert .
 # distroless has no shell to mkdir with, so the data dir is made here and copied over.
 RUN mkdir /data
 
-# ---- Stage 2: runtime ----
+# ---- Stage 3: runtime ----
 FROM gcr.io/distroless/static-debian12:nonroot
 
 COPY --from=build /extrovert /extrovert

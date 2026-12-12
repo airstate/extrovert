@@ -32,6 +32,12 @@
             "restart": "swap"
         },
 
+        // Vite does its own HMR; ravel only starts and stops it.
+        "@extrovert/ui#dev": {"persistent": true},
+        // Builds into ../core/web/dist for go:embed; ravel can't track outputs outside the
+        // package, and the build takes ~300ms, so it always runs.
+        "@extrovert/ui#build": {"cache": false},
+
         "@extrovert/core#test": {},
         "@extrovert/core#vet": {}
     }

@@ -5,6 +5,7 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -18,6 +19,7 @@ const (
 	DefaultPort           = 8080
 	DefaultLogLevel       = zerolog.InfoLevel
 	DefaultShutdownGrace  = 10 * time.Second
+	DefaultPublicBaseURL  = "http://localhost:8080"
 )
 
 var allowedLogLevels = []string{"trace", "debug", "info", "warn", "error"}
@@ -28,6 +30,10 @@ type Config struct {
 	Port           int
 	LogLevel       zerolog.Level
 	ShutdownGrace  time.Duration
+	// PublicBaseURL is the origin clients use: links in rendered text, and the S checked in signatures.
+	PublicBaseURL string
+	// UIDevURL, when set, makes core proxy the UI to a running Vite dev server.
+	UIDevURL string
 	// Spikes enables the temporary Phase 0 spike routes. Removed when Phase 0 ends.
 	Spikes bool
 }
@@ -47,6 +53,7 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		Port:           DefaultPort,
 		LogLevel:       DefaultLogLevel,
 		ShutdownGrace:  DefaultShutdownGrace,
+		PublicBaseURL:  DefaultPublicBaseURL,
 	}
 
 	if raw := get("EXTROVERT_PERSISTENCE_DIR"); raw != "" {
@@ -82,6 +89,24 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 			note("SHUTDOWN_GRACE must be a positive duration such as 10s, got %q", raw)
 		} else {
 			cfg.ShutdownGrace = grace
+		}
+	}
+
+	if raw := get("EXTROVERT_PUBLIC_BASE_URL"); raw != "" {
+		parsed, err := url.Parse(raw)
+		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || (parsed.Path != "" && parsed.Path != "/") {
+			note("EXTROVERT_PUBLIC_BASE_URL must be an origin such as https://extroverted.airstate.dev, got %q", raw)
+		} else {
+			cfg.PublicBaseURL = strings.ToLower(parsed.Scheme + "://" + parsed.Host)
+		}
+	}
+
+	if raw := get("EXTROVERT_UI_DEV_URL"); raw != "" {
+		parsed, err := url.Parse(raw)
+		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+			note("EXTROVERT_UI_DEV_URL must be an http(s) URL such as http://localhost:5173, got %q", raw)
+		} else {
+			cfg.UIDevURL = strings.TrimRight(raw, "/")
 		}
 	}
 

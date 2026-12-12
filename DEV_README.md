@@ -23,11 +23,16 @@ Editing a `_test.go` file changes no input, so it restarts nothing.
 
 ```bash
 docker compose -f docker-compose.dev.yml up --build
-docker compose -f docker-compose.dev.yml exec core rav status
+docker compose -f docker-compose.dev.yml exec mono rav status
+docker compose -f docker-compose.dev.yml exec mono sh   # pnpm/go commands for the stack
 ```
 
-The dev image installs ravel with `go install` at the same pinned version and runs
-`rav watch dev`. The database lives in the `data` volume. Reset it with `down -v`.
+Dev runs in one `mono` container: Node, pnpm and Go, with ravel `go install`ed at the
+pinned version. `scripts/dev.sh` runs a single `rav watch dev` over `@extrovert/core` and
+`@extrovert/ui`. Core listens on :8080, the only published port. It proxies UI assets and
+Vite's HMR websocket to Vite on :5173 inside the container, and Vite proxies `/api`
+back to core. Linux `node_modules` live in a volume. The database lives in the `data`
+volume; reset it with `down -v`.
 
 `Dockerfile-core` is the production image: a static binary on distroless, with
 `EXTROVERT_PERSISTENCE_DIR=/data` declared as a volume.
@@ -40,6 +45,8 @@ The dev image installs ravel with `go install` at the same pinned version and ru
 | `EXTROVERT_PORT` or `PORT`  | `8080`   | HTTP listener. `EXTROVERT_PORT` wins when both are set.              |
 | `LOG_LEVEL`                 | `info`   | `trace`, `debug`, `info`, `warn` or `error`.                         |
 | `SHUTDOWN_GRACE`            | `10s`    | How long in-flight requests get to finish on SIGTERM.                |
+| `EXTROVERT_PUBLIC_BASE_URL` | `http://localhost:8080` | Origin clients use: links in rendered pages and the origin signatures cover. |
+| `EXTROVERT_UI_DEV_URL`      | (unset)  | Dev only: proxy the UI to this Vite dev server instead of the embedded build.  |
 | `EXTROVERT_SPIKES`          | off      | Phase 0 only: enables the `/spike/*` test routes. Being removed.                |
 
 Invalid values are all reported together at startup, and the process exits 1.

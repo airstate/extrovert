@@ -1,37 +1,53 @@
-services:
-  core:
-    build:
-      context: ./core
-      dockerfile: Dockerfile-dev
+name: extrovert
 
-    # ravel finds pnpm-workspace.yaml + ravel.json by walking up from core/.
-    working_dir: /app/core
+services:
+  mono:
+    build:
+      context: .
+      dockerfile: Dockerfile.mono
+    command: sh scripts/dev.sh
 
     environment:
-      EXTROVERT_PORT: "${EXTROVERT_PORT:-8080}"
+      EXTROVERT_PORT: "8080"
       LOG_LEVEL: "${LOG_LEVEL:-debug}"
-
-      # extrovert.db is found or created here on boot; persisted in the data volume.
       EXTROVERT_PERSISTENCE_DIR: /data
-
-      # Persist Go module + build caches so deps download and compile once.
+      EXTROVERT_PUBLIC_BASE_URL: "http://localhost:${EXTROVERT_PORT:-8080}"
+      # Core proxies the UI (assets + HMR websocket) to Vite inside this container;
+      # Vite proxies /api back to core. Only core's port is published.
+      EXTROVERT_UI_DEV_URL: http://localhost:5173
+      EXTROVERT_CORE_URL: http://localhost:8080
+      EXTROVERT_PUBLIC_PORT: "${EXTROVERT_PORT:-8080}"
+      # Rendered instructions point agents at the host's checkout of the CLI, not npx.
+      EXTROVERT_DEV_CLI: "node ${PWD}/packages/extroverted/dist/cli.js --insecure"
       GOMODCACHE: /gocache/mod
       GOCACHE: /gocache/build
+      # git can't read the bind-mounted repo as root, so VCS stamping would fail.
+      GOFLAGS: -buildvcs=false
+      GOWORK: "off"
+      RAVEL_CACHE_DIR: /app/.ravel-cache
+      # node_modules is a volume (another device), so pnpm would otherwise put its
+      # store inside the checkout; keep it in its own volume.
+      npm_config_store_dir: /pnpm-store
 
     # An init reaps zombies; ravel would otherwise be PID 1.
     init: true
-
     # Above SHUTDOWN_GRACE (10s default), so the server drains before Docker kills it.
     stop_grace_period: 15s
 
     ports:
-      - "${EXTROVERT_PORT:-8080}:${EXTROVERT_PORT:-8080}"
+      - "${EXTROVERT_PORT:-8080}:8080"
 
     volumes:
-      # The whole repo, so ravel sees the workspace root.
       - type: bind
         source: .
         target: /app
+      # Linux node_modules stay off the host's (macOS) tree.
+      - type: volume
+        source: node-modules
+        target: /app/node_modules
+      - type: volume
+        source: pnpm-store
+        target: /pnpm-store
       - type: volume
         source: gocache
         target: /gocache
@@ -40,5 +56,7 @@ services:
         target: /data
 
 volumes:
+  node-modules:
+  pnpm-store:
   gocache:
   data:

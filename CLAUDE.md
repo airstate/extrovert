@@ -18,7 +18,10 @@ DEV_README.md has the dev loop.
 - Comment only what isn't obvious from the code (invariants, workarounds, choices that
   look wrong), in one or two lines.
 - Run tasks through `./tools/ravel.sh`. Bump ravel only by changing `version=` in that
-  shim, `core/Dockerfile-dev`, and the `$schema` in `ravel.json` together.
+  shim, `Dockerfile.mono`, and the `$schema` in `ravel.json` together.
+- Dev runs inside Docker: `docker compose -f docker-compose.dev.yml up --build` starts one `mono` container
+  whose single `rav watch dev` runs core and the UI. Run pnpm/Go commands for the stack inside it
+  (`docker compose -f docker-compose.dev.yml exec mono sh`).
 - `packages/extroverted` (npm `extroverted`) is strict TypeScript, ESM-only. Release by bumping
   its `version`; never run `npm publish` locally after the first release.
 - GitHub Actions are pinned to full commit SHAs with a `# vX.Y.Z` comment. Never use a bare tag.

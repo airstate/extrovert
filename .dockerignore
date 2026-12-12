@@ -7,3 +7,4 @@ core/data
 **/*.log
 .idea
 **/.DS_Store
+.pnpm-store

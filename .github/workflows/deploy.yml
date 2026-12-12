@@ -10,6 +10,11 @@ on:
         branches: [main]
         paths: &core-paths
             - core/**
+            - ui/**
+            - schema/**
+            - package.json
+            - pnpm-lock.yaml
+            - pnpm-workspace.yaml
             - Dockerfile-core
             - .dockerignore
             - .github/workflows/deploy.yml
