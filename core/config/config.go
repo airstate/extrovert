@@ -51,10 +51,15 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		cfg.PersistenceDir = raw
 	}
 
-	if raw := get("PORT"); raw != "" {
+	// EXTROVERT_PORT wins; PORT is the generic fallback hosts like Railway set.
+	portKey := "EXTROVERT_PORT"
+	if get(portKey) == "" {
+		portKey = "PORT"
+	}
+	if raw := get(portKey); raw != "" {
 		port, err := strconv.Atoi(raw)
 		if err != nil || port < 1 || port > 65535 {
-			note("PORT must be an integer between 1 and 65535, got %q", raw)
+			note("%s must be an integer between 1 and 65535, got %q", portKey, raw)
 		} else {
 			cfg.Port = port
 		}

@@ -37,7 +37,7 @@ The dev image installs ravel with `go install` at the same pinned version and ru
 | Variable                    | Default  | What it's for                                                        |
 | --------------------------- | -------- | -------------------------------------------------------------------- |
 | `EXTROVERT_PERSISTENCE_DIR` | `./data` | Directory holding `extrovert.db`. Both are created on boot if missing. |
-| `PORT`                      | `8080`   | HTTP listener.                                                       |
+| `EXTROVERT_PORT` or `PORT`  | `8080`   | HTTP listener. `EXTROVERT_PORT` wins when both are set.              |
 | `LOG_LEVEL`                 | `info`   | `trace`, `debug`, `info`, `warn` or `error`.                         |
 | `SHUTDOWN_GRACE`            | `10s`    | How long in-flight requests get to finish on SIGTERM.                |
 

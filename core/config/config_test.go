@@ -47,8 +47,35 @@ func TestLoadBlankCountsAsUnset(t *testing.T) {
 	assert.Equal(t, config.DefaultPersistenceDir, cfg.PersistenceDir)
 }
 
+func TestLoadPort(t *testing.T) {
+	cases := map[string]struct {
+		values map[string]string
+		want   int
+	}{
+		"only PORT":            {map[string]string{"PORT": "7001"}, 7001},
+		"only EXTROVERT_PORT":  {map[string]string{"EXTROVERT_PORT": "7002"}, 7002},
+		"EXTROVERT_PORT wins":  {map[string]string{"EXTROVERT_PORT": "7002", "PORT": "7001"}, 7002},
+		"blank EXTROVERT_PORT": {map[string]string{"EXTROVERT_PORT": " ", "PORT": "7001"}, 7001},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			cfg, err := load(tc.values)
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, cfg.Port)
+		})
+	}
+}
+
+// A valid fallback must not hide a bad EXTROVERT_PORT.
+func TestLoadBadExtrovertPortIsNotMaskedByPort(t *testing.T) {
+	_, err := load(map[string]string{"EXTROVERT_PORT": "abc", "PORT": "7001"})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "EXTROVERT_PORT")
+}
+
 func TestLoadRejectsBadValues(t *testing.T) {
 	cases := map[string]string{
+		"EXTROVERT_PORT": "abc",
 		"PORT":           "abc",
 		"LOG_LEVEL":      "loud",
 		"SHUTDOWN_GRACE": "-1s",
