@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Check, Copy } from 'lucide-react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { config } from '@/config'
 
@@ -60,25 +60,44 @@ export function Shell({ children, agentText = true }: { children: React.ReactNod
 
 export function CopyLine({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
+  const field = useRef<HTMLTextAreaElement>(null)
+  // Grow to fit the text (field-sizing isn't everywhere yet).
+  useLayoutEffect(() => {
+    const el = field.current
+    if (!el) return
+    el.style.height = '0'
+    el.style.height = `${el.scrollHeight}px`
+  }, [text])
   const copy = async () => {
+    field.current?.select()
     await navigator.clipboard.writeText(text)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
-  // Drawn like Claude Code's own prompt box, so it's obvious where the line goes.
+  // Drawn like Claude Code's own prompt box; clicking the line selects and copies it.
   return (
-    <div className="mt-10 bg-ink px-5 pt-5 pb-4 font-mono text-[15px] text-paper sm:px-6">
+    <div className="mt-10 bg-ink px-5 pt-5 pb-3 font-mono text-[15px] text-paper sm:px-6">
       <div className="flex items-center gap-3 text-sm text-paper/55" aria-hidden>
         <span className="h-px flex-1 bg-paper/30" />
         <span className="truncate">a-session-you-want-collaboration-on</span>
         <span className="h-px w-3 bg-paper/30" />
       </div>
-      <p className="flex gap-3 py-3 leading-7">
-        <span className="font-semibold" aria-hidden>❯</span>
-        <span className="min-w-0 break-words">{text}</span>
-      </p>
+      <div className="flex gap-3 py-3">
+        <span className="font-semibold leading-7" aria-hidden>❯</span>
+        <textarea
+          ref={field}
+          readOnly
+          rows={1}
+          value={text}
+          onClick={copy}
+          onFocus={(e) => e.currentTarget.select()}
+          aria-label="Message to paste into Claude Code (click to copy)"
+          className="min-w-0 flex-1 cursor-pointer resize-none overflow-hidden bg-transparent leading-7 text-paper outline-none [field-sizing:content] selection:bg-signal selection:text-white"
+        />
+      </div>
       <div className="h-px bg-paper/30" aria-hidden />
-      <div className="mt-4 flex justify-end">
+      <div className="mt-3 mb-1 flex items-center justify-between gap-4">
+        <span className="text-xs text-paper/55" aria-hidden>{copied ? 'copied' : 'click to copy'}</span>
         <button
           type="button"
           onClick={copy}
