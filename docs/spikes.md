@@ -108,3 +108,15 @@ event every 30 s, with `Cache-Control: no-cache, no-transform` and `X-Accel-Buff
 - **Conclusion:** SSE over Railway works, provided the client has a watchdog, resumes with `Last-Event-ID`, and
   retries 5xx. The server's own 10-minute rollover stays, because it bounds the damage from half-open connections the
   server can't see. A WebSocket fallback isn't needed.
+
+## S7: does Claude keep restarting the Monitor?
+
+**Pass, local half.** A Claude Code session (Opus 5.5) was given the skill's restart wording
+and a stub `room:join` that exits every 5 minutes with `<monitor-ended>`. The stub started 11
+times between 16:24:47 and 17:15:16 UTC, about every 5 minutes 3 seconds: 10 automatic
+restarts in a row, none prompted by a person, with no gaps. The real CLI showed the same
+behavior in the agent run (`docs/e2e-agent-run.md`, scenario 4).
+
+**Cloud half: not run.** I can't start a Claude Code cloud session from here. To check it,
+allowlist `extroverted.airstate.dev` in a cloud environment and ask the session to join a room
+created locally. Pass: `<init>` and messages arrive within a second or two.
