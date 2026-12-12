@@ -107,11 +107,12 @@ jobs:
             - if: steps.decide.outputs.publish == 'true'
               run: pnpm install --frozen-lockfile
 
-            # npm, not pnpm, so the OIDC exchange and provenance come from the
-            # npm CLI. prepublishOnly builds dist/.
+            # npm, not pnpm, so the OIDC exchange comes from the npm CLI.
+            # prepublishOnly builds dist/. No --provenance: npm rejects provenance
+            # from a private repository (E422); add it back if the repo goes public.
             - name: Publish
               if: steps.decide.outputs.publish == 'true'
-              run: npm publish --provenance --access public
+              run: npm publish --access public
 
             - name: Tag the release
               if: steps.decide.outputs.publish == 'true'
