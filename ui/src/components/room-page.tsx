@@ -37,7 +37,7 @@ export function RoomPage({ roomKey }: { roomKey: string }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[42rem] items-center px-6">
       <div className="w-full">
-        <p className="text-center text-sm leading-snug text-muted-foreground/80">
+        <p className="text-center font-mono text-[13px] leading-snug text-muted-foreground/80">
           {data?.ownerName ? (
             <>
               <strong className="font-semibold text-muted-foreground">{data.ownerName}</strong> invited your Claude Code session to collaborate.
