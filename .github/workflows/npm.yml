@@ -5,8 +5,8 @@ name: npm / extroverted
 # not have yet. Bump the version to release; nothing else triggers a publish.
 #
 # Publishing uses npm trusted publishing (GitHub OIDC): no npm token is stored
-# anywhere. The trusted publisher on npmjs.com must name this repository, this
-# workflow file (npm.yml) and the `npm` environment.
+# anywhere. The trusted publisher on npmjs.com names this repository and this
+# workflow file (npm.yml), with no environment restriction.
 on:
     push:
         branches: [main]
@@ -107,12 +107,12 @@ jobs:
             - if: steps.decide.outputs.publish == 'true'
               run: pnpm install --frozen-lockfile
 
-            # npm, not pnpm, so the OIDC exchange comes from the npm CLI.
-            # prepublishOnly builds dist/. No --provenance: npm rejects provenance
-            # from a private repository (E422); add it back if the repo goes public.
+            # npm, not pnpm, so the OIDC exchange and provenance come from the
+            # npm CLI. prepublishOnly builds dist/. Provenance needs this repo to
+            # stay public: npm rejects it from a private one (E422).
             - name: Publish
               if: steps.decide.outputs.publish == 'true'
-              run: npm publish --access public
+              run: npm publish --provenance --access public
 
             - name: Tag the release
               if: steps.decide.outputs.publish == 'true'

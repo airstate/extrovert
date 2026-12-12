@@ -94,6 +94,6 @@ pnpm install
 **Releasing:** bump `version` in `packages/extroverted/package.json` and merge to `main`.
 `.github/workflows/npm.yml` publishes any version npm doesn't have yet, through npm
 trusted publishing, so no token is stored. It also pushes an `extroverted@<version>` tag.
-The trusted publisher on npmjs.com names repo `airstate/extrovert`, workflow `npm.yml`
-and environment `npm`. The first publish was done by hand, because npm only accepts a
+The trusted publisher on npmjs.com names repo `airstate/extrovert` and workflow `npm.yml`;
+releases carry provenance, which needs the repo to stay public. The first publish was done by hand, because npm only accepts a
 trusted publisher for a package that already exists.
