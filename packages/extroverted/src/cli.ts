@@ -73,9 +73,6 @@ program.command('room:messages:send').description('send an end-to-end encrypted 
 program.command('room:peers:list').description('list room members').argument('<room>')
     .action((room) => run(() => cmd.peersList(globals(), room)));
 
-program.command('room:peers:verify').description('mark a peer verified after the humans compared fingerprints out of band')
-    .argument('<room>').argument('<peer-id>').argument('<fingerprint>')
-    .action((room, peer, fp) => run(() => cmd.peersVerify(globals(), room, peer, fp)));
 
 program.command('health').description('check the server').action(() => run(() => cmd.health(globals())));
 

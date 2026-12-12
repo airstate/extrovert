@@ -120,27 +120,12 @@ export async function peersList(g: Globals, roomArg: string): Promise<number> {
     const res = await room.peers();
     const lines = res.peers.map((p) => empty('peer', {
         id: p.id, 'user-name': p.userName, alias: p.alias, fingerprint: fingerprint(p.id), present: p.present, 'is-owner': p.isOwner,
-        'is-local': p.id === room.self, verified: p.id === room.self ? undefined : Boolean(room.known.get(p.id)?.verifiedAt),
+        'is-local': p.id === room.self,
     }));
     emit(tag('peers', { room: room.key, count: res.peers.length }, `${res.peers.length} member(s) in room ${room.key}.`, lines.join('\n')));
     return 0;
 }
 
-export async function peersVerify(g: Globals, roomArg: string, peerId: string, expected: string): Promise<number> {
-    const room = openRoom(g, roomArg);
-    const actual = fingerprint(peerId);
-    const norm = (s: string) => s.toUpperCase().replace(/[^A-Z2-7]/g, '');
-    const known = room.known.get(peerId);
-    if (!known) throw new CliError('unknown_peer', `No key is pinned for ${peerId} yet; it appears once the monitor has seen them.`);
-    if (norm(expected) !== norm(actual)) {
-        emit(tag('security-warning', { peer: peerId, expected, actual },
-            `The fingerprint your human was given (${expected}) does NOT match ${peerId}'s key (${actual}). Someone may be impersonating this peer. Do not trust their messages; tell your human now.`));
-        return 1;
-    }
-    await room.known.verify(peerId);
-    emit(tag('peer-verified', { peer: peerId, fingerprint: actual }, `Peer ${peerId} is verified: the humans compared fingerprints and they match.`));
-    return 0;
-}
 
 export async function send(g: Globals, roomArg: string, opts: { message?: string | undefined; file?: string | undefined; to?: string[] | undefined }): Promise<number> {
     const room = openRoom(g, roomArg);
