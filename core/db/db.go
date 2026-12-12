@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"embed"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 
@@ -32,13 +33,9 @@ func Open(dir string) (*sql.DB, error) {
 	}
 	path := filepath.Join(dir, FileName)
 
-	database, err := sql.Open("sqlite", path)
+	database, err := sql.Open("sqlite", dsn(path))
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", path, err)
-	}
-	if err := applyPragmas(database); err != nil {
-		database.Close()
-		return nil, fmt.Errorf("apply pragmas: %w", err)
 	}
 	if err := Migrate(database); err != nil {
 		database.Close()
@@ -47,23 +44,27 @@ func Open(dir string) (*sql.DB, error) {
 	return database, nil
 }
 
-// applyPragmas configures how SQLite behaves under concurrent access.
-//
-// TODO(you): decide extrovert's concurrency stance. Many sessions may write at once,
-// and SQLite allows only one writer at a time. Questions to settle:
-//   - journal_mode=WAL lets readers proceed during a write; the default
-//     (rollback journal) blocks them.
-//   - busy_timeout: how long a writer waits for the lock before SQLITE_BUSY.
-//     0, the default, fails immediately.
-//   - foreign_keys=ON: SQLite ignores FKs unless this is set on every connection.
-//   - synchronous=NORMAL is safe with WAL and much faster than FULL.
-//   - database.SetMaxOpenConns(1) serializes all access in-process: no SQLITE_BUSY,
-//     but readers queue behind writers.
-//
-// Pragmas are per connection, so with a pool, either cap the pool at 1 or pass them
-// in the DSN (modernc: "file.db?_pragma=busy_timeout(5000)").
-func applyPragmas(database *sql.DB) error {
-	return nil
+// connectionPragmas make concurrent writers wait instead of failing. They ride in
+// the DSN because pragmas are per connection and database/sql pools connections.
+//   - WAL lets reads proceed during a write; NORMAL sync is durable enough under WAL.
+//   - busy_timeout makes a writer wait up to 5s for the lock instead of SQLITE_BUSY.
+//   - foreign_keys is off in SQLite unless set on every connection.
+var connectionPragmas = []string{
+	"journal_mode(WAL)",
+	"synchronous(NORMAL)",
+	"busy_timeout(5000)",
+	"foreign_keys(1)",
+}
+
+// dsn builds the modernc DSN for path. _txlock=immediate takes the write lock at
+// BEGIN: a deferred transaction that later writes cannot wait out busy_timeout and
+// fails with SQLITE_BUSY instead.
+func dsn(path string) string {
+	query := url.Values{"_txlock": {"immediate"}}
+	for _, pragma := range connectionPragmas {
+		query.Add("_pragma", pragma)
+	}
+	return path + "?" + query.Encode()
 }
 
 // Migrate applies the embedded migrations. goose records them in goose_db_version,

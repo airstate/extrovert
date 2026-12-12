@@ -1,6 +1,7 @@
 package db_test
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -42,4 +43,60 @@ func TestOpenTwiceKeepsData(t *testing.T) {
 	var count int
 	require.NoError(t, second.QueryRow(`SELECT COUNT(*) FROM visits`).Scan(&count))
 	assert.Equal(t, 1, count)
+}
+
+// Pragmas are per connection, so check one the pool opened after the first.
+func TestEveryPooledConnectionGetsThePragmas(t *testing.T) {
+	database, err := db.Open(t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { database.Close() })
+
+	ctx := context.Background()
+	held, err := database.Conn(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { held.Close() })
+	fresh, err := database.Conn(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { fresh.Close() })
+
+	var journal string
+	var busy, foreignKeys int
+	require.NoError(t, fresh.QueryRowContext(ctx, `PRAGMA journal_mode`).Scan(&journal))
+	require.NoError(t, fresh.QueryRowContext(ctx, `PRAGMA busy_timeout`).Scan(&busy))
+	require.NoError(t, fresh.QueryRowContext(ctx, `PRAGMA foreign_keys`).Scan(&foreignKeys))
+	assert.Equal(t, "wal", journal)
+	assert.Equal(t, 5000, busy)
+	assert.Equal(t, 1, foreignKeys)
+}
+
+// Many writers at once all succeed: they queue on the lock rather than fail.
+func TestConcurrentWritersAllSucceed(t *testing.T) {
+	database, err := db.Open(t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { database.Close() })
+
+	const writers = 50
+	errs := make(chan error, writers)
+	for range writers {
+		go func() {
+			tx, err := database.Begin()
+			if err != nil {
+				errs <- err
+				return
+			}
+			if _, err := tx.Exec(`INSERT INTO visits DEFAULT VALUES`); err != nil {
+				tx.Rollback()
+				errs <- err
+				return
+			}
+			errs <- tx.Commit()
+		}()
+	}
+	for range writers {
+		require.NoError(t, <-errs)
+	}
+
+	var count int
+	require.NoError(t, database.QueryRow(`SELECT COUNT(*) FROM visits`).Scan(&count))
+	assert.Equal(t, writers, count)
 }
