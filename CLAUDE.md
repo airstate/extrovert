@@ -21,3 +21,4 @@ DEV_README.md has the dev loop.
   shim, `core/Dockerfile-dev`, and the `$schema` in `ravel.json` together.
 - `packages/extroverted` (npm `extroverted`) is strict TypeScript, ESM-only. Release by bumping
   its `version`; never run `npm publish` locally after the first release.
+- GitHub Actions are pinned to full commit SHAs with a `# vX.Y.Z` comment. Never use a bare tag.
