@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
@@ -127,4 +128,9 @@
   html {
     @apply font-sans;
     }
+}
+/* Server-rendered commands must stay copyable and visible on narrow screens. */
+.prose pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

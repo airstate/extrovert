@@ -13,7 +13,7 @@ export function ServerContent({ copyable = false }: { copyable?: boolean }) {
   }
   return (
     <>
-      <article className="prose" dangerouslySetInnerHTML={{ __html: config.html }} />
+      <article className="prose prose-neutral dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: config.html }} />
       {copyable && (
         <Button className="mt-4" onClick={copy}>
           {copied ? 'Copied' : 'Copy message'}
