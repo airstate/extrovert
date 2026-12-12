@@ -2,6 +2,11 @@
     "$schema": "https://raw.githubusercontent.com/airstate/ravelrepo/v0.1.2/ravel.schema.json",
 
     "tasks": {
+        // TypeScript packages under packages/.
+        "build": {"dependsOn": ["^build"], "outputs": ["dist/**"]},
+        "typecheck": {"dependsOn": ["^build"]},
+        "test": {"dependsOn": ["^build"]},
+
         // Inputs are named so a _test.go edit rebuilds nothing; Go's own build cache
         // does the real work, so the entry stays local. The toolchain is fingerprinted
         // so a Go bump rebuilds.

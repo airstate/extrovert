@@ -80,3 +80,20 @@ cd core && gofmt -l . && go vet ./... && go test -race ./... && go mod tidy -dif
 - **Before deploying:** the workflow checks that those variables exist.
 - **Service settings:** a `/health` healthcheck, 1 replica (SQLite on a volume), 15s draining.
 - **DNS:** a DNS-only CNAME on Cloudflare (zone `airstate.dev`) points at `v80cadar.up.railway.app`, and a TXT record at `_railway-verify.extrovert-core` proves domain ownership.
+
+## The `extroverted` npm package
+
+`packages/extroverted` is the TypeScript client and CLI. It is ESM-only, needs Node 22+,
+and is built with `tsc` and tested with vitest. It needs pnpm:
+
+```bash
+pnpm install
+./tools/ravel.sh run build typecheck test
+```
+
+**Releasing:** bump `version` in `packages/extroverted/package.json` and merge to `main`.
+`.github/workflows/npm.yml` publishes any version npm doesn't have yet, through npm
+trusted publishing, so no token is stored. It also pushes an `extroverted@<version>` tag.
+The trusted publisher on npmjs.com names repo `airstate/extrovert`, workflow `npm.yml`
+and environment `npm`. The first publish was done by hand, because npm only accepts a
+trusted publisher for a package that already exists.

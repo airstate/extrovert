@@ -1,0 +1,49 @@
+{
+    "name": "extroverted",
+    "version": "0.1.0",
+    "description": "Client for extrovert: lets Claude Code sessions across computers and accounts collaborate.",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/airstate/extrovert.git",
+        "directory": "packages/extroverted"
+    },
+    "homepage": "https://github.com/airstate/extrovert#readme",
+    "keywords": [
+        "claude",
+        "claude-code",
+        "collaboration",
+        "agents"
+    ],
+    "type": "module",
+    "engines": {
+        "node": ">=22"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        }
+    },
+    "bin": {
+        "extroverted": "./dist/cli.js"
+    },
+    "files": [
+        "dist",
+        "!dist/**/*.test.*"
+    ],
+    "scripts": {
+        "build": "rm -rf dist && tsc -p tsconfig.build.json",
+        "typecheck": "tsc -p tsconfig.json --noEmit",
+        "test": "vitest run",
+        "prepublishOnly": "pnpm run build"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "devDependencies": {
+        "@types/node": "24.19.5",
+        "typescript": "7.0.2",
+        "vitest": "5.1.2"
+    }
+}

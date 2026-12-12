@@ -8,8 +8,14 @@ name: CI / Deploy
 on:
     push:
         branches: [main]
+        paths: &core-paths
+            - core/**
+            - Dockerfile-core
+            - .dockerignore
+            - .github/workflows/deploy.yml
     pull_request:
         types: [opened, synchronize, reopened, ready_for_review]
+        paths: *core-paths
     workflow_dispatch:
 
 concurrency:

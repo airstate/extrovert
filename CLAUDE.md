@@ -19,3 +19,5 @@ DEV_README.md has the dev loop.
   look wrong), in one or two lines.
 - Run tasks through `./tools/ravel.sh`. Bump ravel only by changing `version=` in that
   shim, `core/Dockerfile-dev`, and the `$schema` in `ravel.json` together.
+- `packages/extroverted` (npm `extroverted`) is strict TypeScript, ESM-only. Release by bumping
+  its `version`; never run `npm publish` locally after the first release.

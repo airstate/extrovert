@@ -1,4 +1,5 @@
-# ravel's workspace marker: it reads package scripts from these packages. pnpm itself
-# is never needed to build or run anything.
+# ravel's workspace marker and pnpm's package list. core needs no pnpm; the npm
+# package under packages/ does.
 packages:
     - core
+    - packages/*

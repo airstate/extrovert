@@ -1,0 +1,123 @@
+name: npm / extroverted
+
+# Tests the `extroverted` package on every change to it, and publishes it on
+# `main` whenever packages/extroverted/package.json carries a version npm does
+# not have yet. Bump the version to release; nothing else triggers a publish.
+#
+# Publishing uses npm trusted publishing (GitHub OIDC): no npm token is stored
+# anywhere. The trusted publisher on npmjs.com must name this repository, this
+# workflow file (npm.yml) and the `npm` environment.
+on:
+    push:
+        branches: [main]
+        paths: &package-paths
+            - packages/extroverted/**
+            - pnpm-lock.yaml
+            - pnpm-workspace.yaml
+            - package.json
+            - .github/workflows/npm.yml
+    pull_request:
+        types: [opened, synchronize, reopened, ready_for_review]
+        paths: *package-paths
+    workflow_dispatch:
+
+concurrency:
+    # Two publishes of the same version must never race.
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+    contents: read
+
+defaults:
+    run:
+        working-directory: packages/extroverted
+
+jobs:
+    test:
+        name: Test extroverted
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v4
+
+            # Version comes from the root package.json's packageManager.
+            - uses: pnpm/action-setup@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: pnpm
+
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm run typecheck
+            - run: pnpm test
+            - run: pnpm run build
+
+            # What would ship: fails on a broken `files`/`exports` before a release does.
+            - run: npm pack --dry-run
+
+    publish:
+        name: Publish extroverted
+        needs: test
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        runs-on: ubuntu-24.04
+        environment:
+            name: npm
+            url: https://www.npmjs.com/package/extroverted
+        permissions:
+            # The OIDC token npm exchanges for a short-lived publish credential.
+            id-token: write
+            # To push the release tag.
+            contents: write
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: pnpm/action-setup@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: pnpm
+
+            # Trusted publishing needs npm 11.5.1 or newer. PINNED, like the
+            # Railway CLI in deploy.yml.
+            - name: Install npm
+              run: npm install -g npm@11.7.0
+
+            - name: Decide
+              id: decide
+              shell: bash
+              run: |
+                  set -euo pipefail
+                  version="$(node -p "require('./package.json').version")"
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+
+                  # The very first publish is manual: npm only lets a trusted
+                  # publisher be attached to a package that already exists.
+                  if ! npm view extroverted name >/dev/null 2>&1; then
+                      echo "::notice::extroverted is not on npm yet; publish it by hand once, then add the trusted publisher"
+                      echo "publish=false" >> "$GITHUB_OUTPUT"
+                  elif npm view "extroverted@$version" version >/dev/null 2>&1; then
+                      echo "extroverted@$version is already on npm; nothing to publish"
+                      echo "publish=false" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "publish=true" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - if: steps.decide.outputs.publish == 'true'
+              run: pnpm install --frozen-lockfile
+
+            # npm, not pnpm, so the OIDC exchange and provenance come from the
+            # npm CLI. prepublishOnly builds dist/.
+            - name: Publish
+              if: steps.decide.outputs.publish == 'true'
+              run: npm publish --provenance --access public
+
+            - name: Tag the release
+              if: steps.decide.outputs.publish == 'true'
+              shell: bash
+              run: |
+                  tag="extroverted@${{ steps.decide.outputs.version }}"
+                  git tag "$tag" "$GITHUB_SHA"
+                  git push origin "refs/tags/$tag"
+                  echo "published https://www.npmjs.com/package/extroverted/v/${{ steps.decide.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
