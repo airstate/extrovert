@@ -2,13 +2,12 @@ package rooms_test
 
 import (
 	"context"
-	"crypto/ed25519"
-	"crypto/rand"
 	"testing"
 	"time"
 
 	"core/api/gen"
 	"core/auth"
+	"core/auth/authtest"
 	"core/db"
 	"core/rooms"
 
@@ -24,8 +23,8 @@ func TestJanitorDeletesOnlyIdleUnwatchedRooms(t *testing.T) {
 	svc := rooms.New(database, "http://localhost:8080", time.Minute, func() time.Time { return now })
 	t.Cleanup(svc.Hub().Close)
 
-	_, key, _ := ed25519.GenerateKey(rand.Reader)
-	owner := auth.Machine{ID: auth.MachineID(key.Public().(ed25519.PublicKey)), Key: key.Public().(ed25519.PublicKey)}
+	id := authtest.New()
+	owner := auth.Machine{ID: id.ID, Key: id.Key}
 	ctx := context.Background()
 	newRoom := func(k string) {
 		_, err := svc.Create(ctx, owner, gen.RoomCreateRequest{PreferredKey: &k})

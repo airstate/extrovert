@@ -5,8 +5,6 @@ import (
 	"bytes"
 	"context"
 	"core/templates"
-	"crypto/ed25519"
-	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
 	"io"
@@ -17,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"core/auth"
+	"core/auth/authtest"
 	"core/config"
 	"core/http"
 	"core/services"
@@ -49,27 +47,28 @@ func newEnv(t *testing.T) *env {
 }
 
 type machine struct {
-	e    *env
-	key  ed25519.PrivateKey
-	id   string
-	name string
+	e        *env
+	identity *authtest.Identity
+	id       string
+	name     string
 }
 
+// machine returns a registered machine.
 func (e *env) machine(name string) *machine {
-	_, key, err := ed25519.GenerateKey(rand.Reader)
+	identity := authtest.New()
+	m := &machine{e: e, identity: identity, id: identity.ID, name: name}
+	req, err := nethttp.NewRequest("POST", e.server.URL+"/api/v1/identities", bytes.NewReader(identity.RegisterBody()))
 	require.NoError(e.t, err)
-	return &machine{e: e, key: key, id: auth.MachineID(key.Public().(ed25519.PublicKey)), name: name}
+	m.sign(req, identity.RegisterBody())
+	res, err := nethttp.DefaultClient.Do(req)
+	require.NoError(e.t, err)
+	res.Body.Close()
+	require.Equal(e.t, nethttp.StatusOK, res.StatusCode)
+	return m
 }
 
 func (m *machine) sign(req *nethttp.Request, body []byte) {
-	nonce := make([]byte, 16)
-	_, _ = rand.Read(nonce)
-	ts := uint64(time.Now().UnixMilli())
-	sig := ed25519.Sign(m.key, auth.SigningBytes(origin, req.Method, req.URL.RequestURI(), ts, nonce, body))
-	req.Header.Set(auth.HeaderIdentityKey, b64(m.key.Public().(ed25519.PublicKey)))
-	req.Header.Set(auth.HeaderTimestamp, strconv.FormatUint(ts, 10))
-	req.Header.Set(auth.HeaderNonce, b64(nonce))
-	req.Header.Set(auth.HeaderSignature, b64(sig))
+	m.identity.SignRequest(req, origin, body, time.Now(), nil)
 }
 
 // call returns the status and decoded JSON body.
@@ -366,20 +365,24 @@ func TestLateJoinerSeesNoEarlierHistory(t *testing.T) {
 func TestStaleKeyOfferEpochIsRejectedWithTheHighest(t *testing.T) {
 	e := newEnv(t)
 	room, alice, bob, _ := threeMembers(t, e)
-	offer := func(from, to *machine, epoch int) (int, map[string]any) {
+	offer := func(from, to *machine, epoch int, kind string) (int, map[string]any) {
+		kem := map[string]string{"init": "ek", "resp": "ct"}[kind]
 		return from.call("POST", "/api/v1/rooms/"+room+"/key-offers", map[string]any{"offer": map[string]any{
-			"v": 1, "from": from.id, "to": to.id, "epoch": epoch, "eph": strings.Repeat("e", 43), "ik": strings.Repeat("i", 43), "sig": strings.Repeat("s", 86),
+			"v": 2, "kind": kind, "from": from.id, "to": to.id, "epoch": epoch, "eph": strings.Repeat("e", 43),
+			kem: strings.Repeat("k", 2091), "sig": strings.Repeat("s", 6255),
 		}})
 	}
-	status, _ := offer(alice, bob, 1)
+	status, _ := offer(alice, bob, 1, "init")
 	require.Equal(t, nethttp.StatusOK, status)
-	status, _ = offer(bob, alice, 1) // simultaneous start at the same epoch is fine
+	status, _ = offer(bob, alice, 1, "init") // simultaneous start at the same epoch is fine
+	require.Equal(t, nethttp.StatusOK, status)
+	status, _ = offer(alice, bob, 1, "resp") // and the lower id answers bob's init at that epoch
 	require.Equal(t, nethttp.StatusOK, status)
 
-	status, body := offer(bob, alice, 1) // bob lost state and starts over at 1
+	status, body := offer(bob, alice, 1, "init") // bob lost state and starts over at 1
 	assert.Equal(t, nethttp.StatusConflict, status)
 	assert.EqualValues(t, 1, body["error"].(map[string]any)["highestEpoch"])
-	status, _ = offer(bob, alice, 2)
+	status, _ = offer(bob, alice, 2, "init")
 	assert.Equal(t, nethttp.StatusOK, status)
 
 	bobEvents, stop := bob.stream(room, 0)

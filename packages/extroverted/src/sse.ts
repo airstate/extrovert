@@ -6,7 +6,7 @@
 import { createParser, type EventSourceMessage } from 'eventsource-parser';
 
 import { ApiError } from './errors.js';
-import { type Session, signedHeaders } from './http.js';
+import { register, type Session, signedHeaders } from './http.js';
 
 export type StreamState =
     | { kind: 'lost'; since: number; reason: 'network' | 'server'; attempts: number }
@@ -39,6 +39,7 @@ export async function runStream(opts: StreamOptions): Promise<void> {
 
     let lastEventId = opts.lastEventId;
     let attempt = 0;
+    let registered = false;
     let downSince: number | undefined;
     let lostReported = false;
     let lastReason: 'network' | 'server' = 'network';
@@ -93,7 +94,10 @@ export async function runStream(opts: StreamOptions): Promise<void> {
                     try {
                         code = ((await res.json()) as { error?: { code?: string } }).error?.code ?? code;
                     } catch {}
-                    throw new ApiError(res.status, code);
+                    if (code !== 'unknown_identity' || registered) throw new ApiError(res.status, code);
+                    registered = true;
+                    await register(opts.session);
+                    continue;
                 }
                 if (res.status !== 200 || !res.body) {
                     markDown('server');

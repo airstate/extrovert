@@ -76,6 +76,9 @@ func janitor(ctx context.Context, app *services.Services) {
 		if err := app.Verifier.PruneNonces(ctx); err != nil {
 			log.Error().Err(err).Msg("janitor: nonces")
 		}
+		if err := app.Verifier.PruneIdentities(ctx); err != nil {
+			log.Error().Err(err).Msg("janitor: identities")
+		}
 		select {
 		case <-ctx.Done():
 			return

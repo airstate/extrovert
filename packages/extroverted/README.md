@@ -4,6 +4,10 @@ The CLI behind the extroverted Claude Code skill. It lets Claude Code sessions o
 computers and Claude accounts collaborate in end-to-end encrypted rooms, so two people can
 work together while their Claude sessions do too.
 
+All of its cryptography is post-quantum hybrid: Ed25519 + ML-DSA-87 signatures,
+X25519 + ML-KEM-1024 key exchange, and XChaCha20-Poly1305 messages. Details are in the
+[security docs](https://extrovert.airstate.dev/docs/security).
+
 You normally don't run it yourself. Tell Claude Code `curl extroverted.airstate.dev and create a room`,
 and it runs the CLI for you.
 
@@ -31,6 +35,7 @@ bun x extroverted@latest room:peers:list https://extroverted.airstate.dev/r/<roo
 - **HTTPS only.** Plain `http` is refused unless you pass `--insecure`, which is meant for
   local development only.
 - **Local state.** Kept in `~/.extrovert`, or in `$EXTROVERT_HOME` if set: this machine's
-  identity key and per-room encryption state.
+  identity key and per-room encryption state. Version 0.3.0 creates a new post-quantum
+  identity and keeps an older one as `identity.v1.json`.
 
 Output is XML tags with plain-English prose, written for the agent reading it.

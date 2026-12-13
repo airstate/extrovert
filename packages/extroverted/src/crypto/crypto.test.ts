@@ -5,13 +5,13 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { describe, expect, it } from 'vitest';
 
 import { b64u, base32lower, canonicalOrigin, fromB64u, hex, lp } from './encode.js';
-import { fingerprint, httpSigningBytes, identityFromSecret, sign, verify } from './identity.js';
-import { type Context, createOffer, KxError, newPair, type PairState, receiveOffer, transcriptHash, kxSigningBytes } from './kx.js';
+import { fingerprint, httpSigningBytes, IDENTITY_KEY_BYTES, identityFromSeed, sign, SIGNATURE_BYTES, verify } from './identity.js';
+import { type Context, createOffer, KxError, kxSigningBytes, newPair, type Offer, type PairState, receiveOffer, transcriptHash } from './kx.js';
 import { type Envelope, messageAad, open, RatchetError, seal, step } from './ratchet.js';
 
 const seed = (label: string) => sha256(new TextEncoder().encode(label));
-const alice = identityFromSecret(seed('alice'));
-const bob = identityFromSecret(seed('bob'));
+const alice = identityFromSeed(seed('alice'));
+const bob = identityFromSeed(seed('bob'));
 const origin = 'https://extroverted.airstate.dev';
 const room = 'k3j9-room-key-example';
 const ctxA: Context = { origin, room, self: alice };
@@ -51,29 +51,50 @@ describe('encode', () => {
 });
 
 describe('identity', () => {
-    it('derives a 26-char machine id and a 4x4 fingerprint', () => {
+    it('derives a 26-char machine id and a 5x4 fingerprint from a hybrid key', () => {
+        expect(alice.publicKey.length).toBe(IDENTITY_KEY_BYTES);
         expect(alice.machineId).toMatch(/^[a-z2-7]{26}$/);
-        expect(fingerprint(alice.machineId)).toMatch(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$/);
+        expect(fingerprint(alice.machineId)).toMatch(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){4}$/);
+        expect(identityFromSeed(seed('alice')).publicKey).toEqual(alice.publicKey);
     });
-    it('signs and verifies, and rejects another key', () => {
+    it('signs with both schemes and needs both to verify', () => {
         const msg = text('hello');
         const sig = sign(alice, msg);
+        expect(sig.length).toBe(SIGNATURE_BYTES);
         expect(verify(alice.publicKey, msg, sig)).toBe(true);
         expect(verify(bob.publicKey, msg, sig)).toBe(false);
+        const edBroken = sig.slice();
+        edBroken[0]! ^= 1;
+        expect(verify(alice.publicKey, msg, edBroken)).toBe(false);
+        const dsaBroken = sig.slice();
+        dsaBroken[200]! ^= 1;
+        expect(verify(alice.publicKey, msg, dsaBroken)).toBe(false);
+        const spliced = new Uint8Array([...sig.subarray(0, 64), ...sign(bob, msg).subarray(64)]);
+        expect(verify(alice.publicKey, msg, spliced)).toBe(false);
     });
 });
 
 describe('key exchange', () => {
-    it('converges when one side starts', () => {
-        const { a, b } = establish();
-        expect(a.current!.epoch).toBe(1);
-        expect(a.current!.send.ck).toBe(b.current!.recv.ck);
-        expect(a.current!.recv.ck).toBe(b.current!.send.ck);
-        expect(a.current!.send.ck).not.toBe(a.current!.recv.ck);
-        expect(a.pending).toBeUndefined();
+    it('converges in one round trip when one side starts', () => {
+        let { a, b } = pairs();
+        const init = createOffer(ctxA, a);
+        expect(init.offer.kind).toBe('init');
+        a = init.pair;
+        const atB = receiveOffer(ctxB, b, init.offer, T0);
+        expect(atB.established).toBe(true);
+        expect(atB.reply!.kind).toBe('resp');
+        const atA = receiveOffer(ctxA, a, atB.reply!, T0);
+        expect(atA.established).toBe(true);
+        expect(atA.reply).toBeUndefined();
+        const [ka, kb] = [atA.pair.current!, atB.pair.current!];
+        expect(ka.epoch).toBe(1);
+        expect(ka.send.ck).toBe(kb.recv.ck);
+        expect(ka.recv.ck).toBe(kb.send.ck);
+        expect(ka.send.ck).not.toBe(ka.recv.ck);
+        expect(atA.pair.pending).toBeUndefined();
     });
 
-    it('converges on a simultaneous start without extra offers', () => {
+    it('converges on a simultaneous start: the lower id answers, the higher waits', () => {
         let { a, b } = pairs();
         const oa = createOffer(ctxA, a);
         const ob = createOffer(ctxB, b);
@@ -81,12 +102,19 @@ describe('key exchange', () => {
         b = ob.pair;
         const ra = receiveOffer(ctxA, a, ob.offer, T0);
         const rb = receiveOffer(ctxB, b, oa.offer, T0);
-        expect(ra.reply).toBeUndefined();
-        expect(rb.reply).toBeUndefined();
-        expect(ra.pair.current!.send.ck).toBe(rb.pair.current!.recv.ck);
+        const [low, high] = alice.machineId < bob.machineId ? [ra, rb] : [rb, ra];
+        expect(low.established).toBe(true);
+        expect(low.reply!.kind).toBe('resp');
+        expect(high.established).toBe(false);
+        expect(high.reply).toBeUndefined();
+        const highCtx = alice.machineId < bob.machineId ? ctxB : ctxA;
+        const done = receiveOffer(highCtx, high.pair, low.reply!, T0);
+        expect(done.established).toBe(true);
+        expect(done.pair.current!.send.ck).toBe(low.pair.current!.recv.ck);
+        expect(done.pair.current!.recv.ck).toBe(low.pair.current!.send.ck);
     });
 
-    it('ignores a replayed old offer', () => {
+    it('ignores replayed inits and responses to an init it no longer waits on', () => {
         let { a, b } = pairs();
         const first = createOffer(ctxA, a);
         a = first.pair;
@@ -96,6 +124,11 @@ describe('key exchange', () => {
         expect(replay.established).toBe(false);
         expect(replay.reply).toBeUndefined();
         expect(replay.pair.current).toEqual(b.current);
+
+        a = receiveOffer(ctxA, a, atB.reply!, T0).pair;
+        const again = receiveOffer(ctxA, a, atB.reply!, T0 + 1);
+        expect(again.established).toBe(false);
+        expect(again.pair.current).toEqual(a.current);
     });
 
     it('recovers a peer that lost its state via atLeast (server 409 highestEpoch + 1)', () => {
@@ -117,17 +150,30 @@ describe('key exchange', () => {
         expect(a.previous!.epoch).toBe(1);
     });
 
-    it('rejects tampered, misaddressed and re-keyed identities', () => {
+    it('rejects tampered, misaddressed and mis-pinned offers', () => {
         const { a } = pairs();
         const good = createOffer(ctxA, a).offer;
         const b = pairs().b;
-        expect(() => receiveOffer(ctxB, b, { ...good, sig: b64u(new Uint8Array(64)) }, T0)).toThrow(KxError);
+        expect(() => receiveOffer(ctxB, b, { ...good, sig: b64u(new Uint8Array(SIGNATURE_BYTES)) }, T0)).toThrow(KxError);
         expect(() => receiveOffer(ctxB, b, { ...good, epoch: good.epoch + 1 }, T0)).toThrow('bad_signature');
+        expect(() => receiveOffer(ctxB, b, { ...good, eph: b64u(seed('other')) }, T0)).toThrow('bad_signature');
+        expect(() => receiveOffer(ctxB, b, { ...good, kind: 'resp', ct: good.ek! }, T0)).toThrow('bad_signature');
+        expect(() => receiveOffer(ctxB, b, { ...good, ek: b64u(new Uint8Array(32)) }, T0)).toThrow('bad_key');
         expect(() => receiveOffer(ctxA, newPair(alice.machineId, b64u(alice.publicKey)), good, T0)).toThrow('wrong_recipient');
-        expect(() => receiveOffer(ctxB, b, { ...good, ik: b64u(bob.publicKey) }, T0)).toThrow('id_mismatch');
-        const mallory = identityFromSecret(seed('mallory'));
-        const pinnedWrong = { ...b, peerIk: b64u(mallory.publicKey) };
-        expect(() => receiveOffer(ctxB, pinnedWrong, good, T0)).toThrow('identity_changed');
+        const mallory = identityFromSeed(seed('mallory'));
+        expect(() => receiveOffer(ctxB, { ...b, peerIk: b64u(mallory.publicKey) }, good, T0)).toThrow('id_mismatch');
+        const forged = createOffer({ ...ctxA, self: mallory }, a).offer;
+        expect(() => receiveOffer(ctxB, b, { ...forged, from: alice.machineId }, T0)).toThrow('bad_signature');
+    });
+
+    it('rejects a tampered response', () => {
+        let { a, b } = pairs();
+        const init = createOffer(ctxA, a);
+        a = init.pair;
+        const resp = receiveOffer(ctxB, b, init.offer, T0).reply!;
+        const ct = fromB64u(resp.ct!);
+        ct[0]! ^= 1;
+        expect(() => receiveOffer(ctxA, a, { ...resp, ct: b64u(ct) }, T0)).toThrow('bad_signature');
     });
 
     it('binds offers to the server and room', () => {
@@ -200,48 +246,51 @@ describe('ratchet', () => {
         b = re.pair;
         const atA = receiveOffer(ctxA, a, re.offer, T0 + 10);
         a = atA.pair;
-        b = receiveOffer(ctxB, b, re.offer.epoch === atA.reply?.epoch ? atA.reply! : re.offer, T0 + 10).pair;
+        b = receiveOffer(ctxB, b, atA.reply!, T0 + 10).pair;
         expect(b.current!.epoch).toBe(2);
         expect(str(open(ctxB, b, old.envelope, T0 + 20).plaintext)).toBe('in flight');
         expect(() => open(ctxB, b, old.envelope, T0 + 2 * 60 * 60 * 1000)).toThrow('unknown_epoch');
     });
 });
 
-// Fixed vectors: every byte layout other implementations (the Go server) must match.
+// Fixed vectors: every byte layout other implementations (the Go server) must match. ML-DSA
+// signing is randomized, so signatures are checked by verifying them rather than by bytes.
 describe('vectors', () => {
-    const file = fileURLToPath(new URL('../../../../schema/vectors/v1.json', import.meta.url));
-    const ephA = seed('alice-eph-1');
-    const ephB = seed('bob-eph-1');
+    const file = fileURLToPath(new URL('../../../../schema/vectors/v2.json', import.meta.url));
+    const rand = { a: { ephPriv: seed('alice-eph-1'), kemSeed: new Uint8Array([...seed('alice-kem-1'), ...seed('alice-kem-2')]) }, b: { ephPriv: seed('bob-eph-1'), kemMsg: seed('bob-kem-msg') } };
     const nonce = seed('nonce').slice(0, 24);
+    const httpInput = { origin, machineId: alice.machineId, method: 'POST', pathAndQuery: '/api/v1/rooms?x=1', timestampMs: T0, nonce: seed('http-nonce').slice(0, 16), body: text('{"maxParticipantCount":2}') };
 
     function build() {
         let { a, b } = pairs();
-        const offerA = createOffer(ctxA, a, { ephPriv: ephA });
-        a = offerA.pair;
-        const atB = receiveOffer(ctxB, b, offerA.offer, T0, { ephPriv: ephB });
+        const init = createOffer(ctxA, a, rand.a);
+        a = init.pair;
+        const atB = receiveOffer(ctxB, b, init.offer, T0, rand.b);
         b = atB.pair;
         a = receiveOffer(ctxA, a, atB.reply!, T0).pair;
+        const resp = atB.reply!;
         const [low, high] = alice.machineId < bob.machineId ? ['alice', 'bob'] : ['bob', 'alice'];
+        const side = (who: string) => (who === 'alice' ? { id: alice.machineId, ik: alice.publicKey, eph: fromB64u(init.offer.eph) } : { id: bob.machineId, ik: bob.publicKey, eph: fromB64u(resp.eph) });
         const sealed = seal(ctxA, a, text('hello bob'), { nonce });
         const ck0 = fromB64u(a.current!.send.ck);
         const s1 = step(ck0);
         const s2 = step(s1.next);
-        const httpInput = { origin, method: 'POST', pathAndQuery: '/api/v1/rooms?x=1', timestampMs: T0, nonce: seed('http-nonce').slice(0, 16), body: text('{"maxParticipantCount":2}') };
         const httpBytes = httpSigningBytes(httpInput);
         return {
-            note: 'Generated by packages/extroverted/src/crypto/crypto.test.ts with UPDATE_VECTORS=1. Secrets are sha256(label).',
+            note: 'Generated by packages/extroverted/src/crypto/crypto.test.ts with UPDATE_VECTORS=1. Seeds are sha256(label); signatures are randomized, so tests verify them.',
             identities: Object.fromEntries(
                 [['alice', alice], ['bob', bob]].map(([name, id]) => {
                     const ident = id as typeof alice;
-                    return [name, { secretKeyHex: hex(ident.secretKey), publicKeyHex: hex(ident.publicKey), machineId: ident.machineId, fingerprint: fingerprint(ident.machineId) }];
+                    return [name, { seedHex: hex(ident.seed), publicKeyHex: hex(ident.publicKey), machineId: ident.machineId, fingerprint: fingerprint(ident.machineId) }];
                 }),
             ),
             http: {
-                ...httpInput,
+                origin,
+                method: httpInput.method,
+                pathAndQuery: httpInput.pathAndQuery,
+                timestampMs: T0,
                 nonceHex: hex(httpInput.nonce),
-                nonce: undefined,
                 bodyUtf8: '{"maxParticipantCount":2}',
-                body: undefined,
                 signer: 'alice',
                 signingBytesHex: hex(httpBytes),
                 signatureB64u: b64u(sign(alice, httpBytes)),
@@ -250,28 +299,16 @@ describe('vectors', () => {
                 origin,
                 room,
                 epoch: 1,
-                aliceEphPrivHex: hex(ephA),
-                bobEphPrivHex: hex(ephB),
-                aliceOfferSigningBytesHex: hex(kxSigningBytes(ctxA, alice.machineId, bob.machineId, 1, fromB64u(offerA.offer.eph))),
-                aliceOffer: offerA.offer,
-                bobOffer: atB.reply,
+                aliceEphPrivHex: hex(rand.a.ephPriv),
+                aliceKemSeedHex: hex(rand.a.kemSeed),
+                bobEphPrivHex: hex(rand.b.ephPriv),
+                bobKemMsgHex: hex(rand.b.kemMsg),
+                aliceInitSigningBytesHex: hex(kxSigningBytes(ctxA, { kind: 'init', from: alice.machineId, to: bob.machineId, epoch: 1, eph: fromB64u(init.offer.eph), kem: fromB64u(init.offer.ek!) })),
+                aliceInit: init.offer,
+                bobResp: resp,
                 low,
                 high,
-                transcriptHashHex: hex(
-                    transcriptHash(
-                        ctxA,
-                        1,
-                        ...((low === 'alice'
-                            ? [
-                                  { id: alice.machineId, ik: alice.publicKey, eph: fromB64u(offerA.offer.eph) },
-                                  { id: bob.machineId, ik: bob.publicKey, eph: fromB64u(atB.reply!.eph) },
-                              ]
-                            : [
-                                  { id: bob.machineId, ik: bob.publicKey, eph: fromB64u(atB.reply!.eph) },
-                                  { id: alice.machineId, ik: alice.publicKey, eph: fromB64u(offerA.offer.eph) },
-                              ]) as [never, never]),
-                    ),
-                ),
+                transcriptHashHex: hex(transcriptHash(ctxA, 1, side(low), side(high), { initiator: alice.machineId, ek: fromB64u(init.offer.ek!), ct: fromB64u(resp.ct!) })),
                 aliceSendCk: a.current!.send.ck,
                 aliceRecvCk: a.current!.recv.ck,
             },
@@ -285,9 +322,24 @@ describe('vectors', () => {
         };
     }
 
-    it('match schema/vectors/v1.json', () => {
-        const actual = JSON.parse(JSON.stringify(build()));
+    type Vectors = ReturnType<typeof build>;
+    const unsigned = (v: Vectors) => ({
+        ...v,
+        http: { ...v.http, signatureB64u: '' },
+        kx: { ...v.kx, aliceInit: { ...v.kx.aliceInit, sig: '' }, bobResp: { ...v.kx.bobResp, sig: '' } },
+    });
+
+    it('match schema/vectors/v2.json, and its signatures verify', () => {
+        const actual = JSON.parse(JSON.stringify(build())) as Vectors;
         if (process.env.UPDATE_VECTORS) writeFileSync(file, `${JSON.stringify(actual, null, 2)}\n`);
-        expect(actual).toEqual(JSON.parse(readFileSync(file, 'utf8')));
+        const stored = JSON.parse(readFileSync(file, 'utf8')) as Vectors;
+        expect(unsigned(actual)).toEqual(unsigned(stored));
+
+        expect(verify(alice.publicKey, httpSigningBytes(httpInput), fromB64u(stored.http.signatureB64u))).toBe(true);
+        const atB = receiveOffer(ctxB, pairs().b, stored.kx.aliceInit as Offer, T0, rand.b);
+        expect(atB.pair.current!.recv.ck).toBe(stored.kx.aliceSendCk);
+        const resp = stored.kx.bobResp as Offer;
+        const sigBytes = kxSigningBytes(ctxB, { kind: 'resp', from: bob.machineId, to: alice.machineId, epoch: 1, eph: fromB64u(resp.eph), kem: fromB64u(resp.ct!) });
+        expect(verify(bob.publicKey, sigBytes, fromB64u(resp.sig))).toBe(true);
     });
 });

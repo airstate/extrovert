@@ -31,6 +31,7 @@ func registerAPI(engine *gin.Engine, app *services.Services) {
 	// Public: what the room page shows.
 	v1.GET("/rooms/:key/status", h.status)
 
+	v1.POST("/identities", h.limit("identity", time.Hour/30, 30), app.Verifier.Register())
 	signed := v1.Group("", app.Verifier.Middleware())
 	signed.POST("/rooms", h.limit("create", time.Hour/20, 20), h.create)
 	signed.POST("/rooms/:key/join", h.limit("join", time.Hour/30, 30), h.join)
@@ -57,7 +58,11 @@ func clientIP(c *gin.Context) string {
 // the IP bucket is the real defense and the machine bucket stops one noisy client early.
 func (h *handlers) limit(bucket string, every time.Duration, burst int) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		for _, key := range []string{"ip:" + clientIP(c), "m:" + auth.From(c).ID} {
+		keys := []string{"ip:" + clientIP(c)}
+		if m, ok := auth.Lookup(c); ok {
+			keys = append(keys, "m:"+m.ID)
+		}
+		for _, key := range keys {
 			if ok, wait := h.limits.Allow(bucket, key, every, burst); !ok {
 				writeError(c, &rooms.Error{Status: nethttp.StatusTooManyRequests, Code: "rate_limited", RetryAfterMs: wait.Milliseconds() + 1})
 				c.Abort()

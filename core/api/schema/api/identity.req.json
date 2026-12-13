@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extroverted.airstate.dev/schema/api/identity.req.json",
+  "title": "IdentityRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "identityKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "minLength": 3499,
+      "maxLength": 3499
+    }
+  },
+  "required": [
+    "identityKey"
+  ]
+}

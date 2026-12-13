@@ -4,7 +4,7 @@ import { b64u } from './crypto/encode.js';
 import { httpSigningBytes, type Identity, sign } from './crypto/identity.js';
 import { ApiError } from './errors.js';
 import type { ValidateFunction } from './gen/validate-function.js';
-import { validateErrorResponse } from './gen/validators.js';
+import { validateErrorResponse, validateOkResponse } from './gen/validators.js';
 
 export interface Session {
     origin: string;
@@ -18,17 +18,37 @@ const REQUEST_TIMEOUT_MS = 15_000;
 export function signedHeaders(session: Session, method: string, pathAndQuery: string, body: Uint8Array): Record<string, string> {
     const nonce = randomBytes(16);
     const timestampMs = Date.now();
-    const signature = sign(session.identity, httpSigningBytes({ origin: session.origin, method, pathAndQuery, timestampMs, nonce, body }));
+    const { machineId } = session.identity;
+    const signature = sign(session.identity, httpSigningBytes({ origin: session.origin, machineId, method, pathAndQuery, timestampMs, nonce, body }));
     return {
-        'X-Extrovert-Identity-Key': b64u(session.identity.publicKey),
+        'X-Extrovert-Machine-Id': machineId,
         'X-Extrovert-Timestamp': String(timestampMs),
         'X-Extrovert-Nonce': b64u(nonce),
         'X-Extrovert-Signature': b64u(signature),
     };
 }
 
+/**
+ * Tells the server this machine's identity key. Requests name the machine by id only (the hybrid
+ * key is 2.6 KB, too big to send in every request's headers); the server asks for the key with
+ * 401 unknown_identity when it doesn't have it.
+ */
+export async function register(session: Session): Promise<void> {
+    await send(session, 'POST', '/api/v1/identities', { identityKey: b64u(session.identity.publicKey) }, validateOkResponse);
+}
+
 /** A signed JSON call whose response is checked against `validate` (the generated schema validator). */
 export async function call<T>(session: Session, method: string, pathAndQuery: string, body: unknown, validate: ValidateFunction): Promise<T> {
+    try {
+        return await send<T>(session, method, pathAndQuery, body, validate);
+    } catch (error) {
+        if (!(error instanceof ApiError) || error.code !== 'unknown_identity') throw error;
+        await register(session);
+        return send<T>(session, method, pathAndQuery, body, validate);
+    }
+}
+
+async function send<T>(session: Session, method: string, pathAndQuery: string, body: unknown, validate: ValidateFunction): Promise<T> {
     const payload = body === undefined ? new Uint8Array() : new TextEncoder().encode(JSON.stringify(body));
     const doFetch = session.fetch ?? globalThis.fetch;
     let res: Response;

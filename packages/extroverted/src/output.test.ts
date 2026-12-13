@@ -52,9 +52,9 @@ describe('invite outside the terminal', () => {
 
 describe('fingerprint card', () => {
     it('boxes the fingerprint evenly in a terminal and bolds it in a quote elsewhere', () => {
-        const lines = fingerprintCard('ZAHH-D267-XRKT-PKJH', true).split('\n');
+        const lines = fingerprintCard('ZAHH-D267-XRKT-PKJH-Q4MB', true).split('\n');
         expect(new Set(lines.map((l) => [...l].length)).size).toBe(1);
-        expect(lines[1]).toContain('ZAHH-D267-XRKT-PKJH');
-        expect(fingerprintCard('ZAHH-D267-XRKT-PKJH', false)).toBe('> **ZAHH-D267-XRKT-PKJH**');
+        expect(lines[1]).toContain('ZAHH-D267-XRKT-PKJH-Q4MB');
+        expect(fingerprintCard('ZAHH-D267-XRKT-PKJH-Q4MB', false)).toBe('> **ZAHH-D267-XRKT-PKJH-Q4MB**');
     });
 });

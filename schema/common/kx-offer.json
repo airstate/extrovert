@@ -7,7 +7,14 @@
   "properties": {
     "v": {
       "type": "integer",
-      "const": 1
+      "const": 2
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "init",
+        "resp"
+      ]
     },
     "from": {
       "type": "string",
@@ -26,22 +33,32 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{43}$"
     },
-    "ik": {
+    "ek": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{43}$"
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "minLength": 2091,
+      "maxLength": 2091
+    },
+    "ct": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "minLength": 2091,
+      "maxLength": 2091
     },
     "sig": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{86}$"
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "minLength": 6255,
+      "maxLength": 6255
     }
   },
   "required": [
     "v",
+    "kind",
     "from",
     "to",
     "epoch",
     "eph",
-    "ik",
     "sig"
   ]
 }

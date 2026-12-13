@@ -3,11 +3,11 @@ import type { AddressInfo } from 'node:net';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { identityFromSecret } from './crypto/identity.js';
+import { identityFromSeed } from './crypto/identity.js';
 import { ApiError } from './errors.js';
 import { runStream, type StreamState } from './sse.js';
 
-const identity = identityFromSecret(new Uint8Array(32).fill(7));
+const identity = identityFromSeed(new Uint8Array(32).fill(7));
 const servers: { close: () => void }[] = [];
 afterEach(() => servers.splice(0).forEach((s) => s.close()));
 

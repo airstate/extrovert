@@ -73,8 +73,10 @@ func (s *Service) Offer(ctx context.Context, caller auth.Machine, key string, re
 				mine = e.Epoch
 			}
 		}
-		// A sender never reuses or rewinds its own epoch, and never falls behind the pair.
-		if int64(offer.Epoch) <= mine || int64(offer.Epoch) < highest {
+		// A sender never rewinds its own epoch or falls behind the pair, and starts each epoch
+		// once. A resp answers at the init's epoch, which may be one the sender also started.
+		e := int64(offer.Epoch)
+		if e < mine || e < highest || (e == mine && offer.Kind == gen.KxOfferKindInit) {
 			h := highest
 			return &Error{Status: nethttp.StatusConflict, Code: "stale_epoch", HighestEpoch: &h}
 		}

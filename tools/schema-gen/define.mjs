@@ -11,7 +11,13 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../schema');
 
 const MACHINE_ID = { type: 'string', pattern: '^[a-z2-7]{26}$' };
 const B64U_32 = { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' };
-const B64U_64 = { type: 'string', pattern: '^[A-Za-z0-9_-]{86}$' };
+// Hybrid post-quantum sizes: Ed25519 + ML-DSA-87 identity key (32 + 2592 bytes) and signature
+// (64 + 4627 bytes); ML-KEM-1024 encapsulation key and ciphertext (1568 bytes each).
+// Exact lengths go in min/maxLength: Go's regexp caps repeat counts at 1000.
+const b64uOf = (chars) => ({ type: 'string', pattern: '^[A-Za-z0-9_-]+$', minLength: chars, maxLength: chars });
+const IDENTITY_KEY = b64uOf(3499);
+const SIGNATURE = b64uOf(6255);
+const KEM_BYTES = b64uOf(2091);
 const ROOM_KEY = { type: 'string', pattern: '^[A-Za-z0-9_-]{12,64}$' };
 // Names are shown to the other side's agent; restricting them keeps markup and prompt text out.
 const NAME = { type: 'string', minLength: 1, maxLength: 64, pattern: "^[\\p{L}\\p{N}][\\p{L}\\p{N} ._'()-]*$" };
@@ -26,7 +32,8 @@ const BOOL = { type: 'boolean' };
 const VIA = { type: 'string', enum: ['own', 'rejoined', 'accepted'] };
 
 export const ERROR_CODES = ['invalid_request', 'unauthorized', 'not_member', 'not_owner', 'at_capacity', 'room_closed', 'banned',
-    'room_key_taken', 'rate_limited', 'slow_down', 'message_too_large', 'room_full', 'stale_epoch', 'not_found', 'internal'];
+    'room_key_taken', 'rate_limited', 'slow_down', 'message_too_large', 'room_full', 'stale_epoch', 'not_found', 'internal',
+    'unknown_identity', 'client_outdated'];
 export const EVENT_TYPES = ['room-joined', 'request-sent', 'room-at-capacity', 'room-closed', 'room-opened', 'join-requested',
     'banned', 'room-deleted', 'peer-entered', 'peer-left', 'peer-updated', 'kx-offer', 'message'];
 
@@ -40,9 +47,13 @@ const PEER = ref('common/peer-info.json');
 
 const SCHEMAS = {
     // ---- shared shapes ----
-    'common/peer-info.json': ['PeerInfo', obj({ id: MACHINE_ID, identityKey: B64U_32, userName: NAME, alias: NAME, isOwner: BOOL, present: BOOL })],
+    'common/peer-info.json': ['PeerInfo', obj({ id: MACHINE_ID, identityKey: IDENTITY_KEY, userName: NAME, alias: NAME, isOwner: BOOL, present: BOOL })],
     'common/room-info.json': ['RoomInfo', obj({ key: ROOM_KEY, url: { type: 'string', format: 'uri' }, ownerId: MACHINE_ID, isOpen: BOOL, memberCount: COUNT, maxParticipants: MAX_PARTICIPANTS })],
-    'common/kx-offer.json': ['KxOffer', obj({ v: { type: 'integer', const: 1 }, from: MACHINE_ID, to: MACHINE_ID, epoch: EPOCH, eph: B64U_32, ik: B64U_32, sig: B64U_64 })],
+    // kind "init" carries ek, kind "resp" carries ct (no oneOf; the CLI checks the pairing).
+    'common/kx-offer.json': ['KxOffer', obj({
+        v: { type: 'integer', const: 2 }, kind: { type: 'string', enum: ['init', 'resp'] }, from: MACHINE_ID, to: MACHINE_ID, epoch: EPOCH,
+        eph: B64U_32, ek: KEM_BYTES, ct: KEM_BYTES, sig: SIGNATURE,
+    }, ['v', 'kind', 'from', 'to', 'epoch', 'eph', 'sig'])],
     'common/msg-envelope.json': ['MsgEnvelope', obj({
         v: { type: 'integer', const: 1 }, from: MACHINE_ID, to: MACHINE_ID, epoch: EPOCH, n: { type: 'integer', minimum: 1 },
         nonce: { type: 'string', pattern: '^[A-Za-z0-9_-]{32}$' }, ct: CT,
@@ -53,6 +64,7 @@ const SCHEMAS = {
     })],
 
     // ---- requests and responses ----
+    'api/identity.req.json': ['IdentityRequest', obj({ identityKey: IDENTITY_KEY })],
     'api/room-create.req.json': ['RoomCreateRequest', obj({ preferredKey: { type: 'string', pattern: '^[a-z0-9-]{12,64}$' }, maxParticipantCount: MAX_PARTICIPANTS }, [])],
     'api/room-create.res.json': ['RoomCreateResponse', ok({ room: ROOM, joinMessage: { type: 'string' } })],
     'api/join.req.json': ['JoinRequest', obj({ representingUserName: NAME, alias: NAME }, [])],

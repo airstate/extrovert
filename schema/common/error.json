@@ -29,7 +29,9 @@
             "room_full",
             "stale_epoch",
             "not_found",
-            "internal"
+            "internal",
+            "unknown_identity",
+            "client_outdated"
           ]
         },
         "pointer": {

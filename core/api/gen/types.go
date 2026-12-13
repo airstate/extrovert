@@ -32,6 +32,7 @@ type ErrorResponseErrorCode string
 
 const ErrorResponseErrorCodeAtCapacity ErrorResponseErrorCode = "at_capacity"
 const ErrorResponseErrorCodeBanned ErrorResponseErrorCode = "banned"
+const ErrorResponseErrorCodeClientOutdated ErrorResponseErrorCode = "client_outdated"
 const ErrorResponseErrorCodeInternal ErrorResponseErrorCode = "internal"
 const ErrorResponseErrorCodeInvalidRequest ErrorResponseErrorCode = "invalid_request"
 const ErrorResponseErrorCodeMessageTooLarge ErrorResponseErrorCode = "message_too_large"
@@ -45,6 +46,7 @@ const ErrorResponseErrorCodeRoomKeyTaken ErrorResponseErrorCode = "room_key_take
 const ErrorResponseErrorCodeSlowDown ErrorResponseErrorCode = "slow_down"
 const ErrorResponseErrorCodeStaleEpoch ErrorResponseErrorCode = "stale_epoch"
 const ErrorResponseErrorCodeUnauthorized ErrorResponseErrorCode = "unauthorized"
+const ErrorResponseErrorCodeUnknownIdentity ErrorResponseErrorCode = "unknown_identity"
 
 // Every SSE event. 'data' is validated against events/<type>.json (no oneOf, so
 // every generator handles it).
@@ -79,6 +81,11 @@ const EventEnvelopeTypeRoomClosed EventEnvelopeType = "room-closed"
 const EventEnvelopeTypeRoomDeleted EventEnvelopeType = "room-deleted"
 const EventEnvelopeTypeRoomJoined EventEnvelopeType = "room-joined"
 const EventEnvelopeTypeRoomOpened EventEnvelopeType = "room-opened"
+
+type IdentityRequest struct {
+	// IdentityKey corresponds to the JSON schema field "identityKey".
+	IdentityKey string `json:"identityKey"`
+}
 
 type JoinRequest struct {
 	// Alias corresponds to the JSON schema field "alias".
@@ -137,6 +144,12 @@ type KeyOfferRequest struct {
 }
 
 type KxOffer struct {
+	// Ct corresponds to the JSON schema field "ct".
+	Ct *string `json:"ct,omitempty,omitzero"`
+
+	// Ek corresponds to the JSON schema field "ek".
+	Ek *string `json:"ek,omitempty,omitzero"`
+
 	// Eph corresponds to the JSON schema field "eph".
 	Eph string `json:"eph"`
 
@@ -146,8 +159,8 @@ type KxOffer struct {
 	// From corresponds to the JSON schema field "from".
 	From string `json:"from"`
 
-	// Ik corresponds to the JSON schema field "ik".
-	Ik string `json:"ik"`
+	// Kind corresponds to the JSON schema field "kind".
+	Kind KxOfferKind `json:"kind"`
 
 	// Sig corresponds to the JSON schema field "sig".
 	Sig string `json:"sig"`
@@ -163,6 +176,11 @@ type KxOfferEvent struct {
 	// Offer corresponds to the JSON schema field "offer".
 	Offer KxOffer `json:"offer"`
 }
+
+type KxOfferKind string
+
+const KxOfferKindInit KxOfferKind = "init"
+const KxOfferKindResp KxOfferKind = "resp"
 
 type MessageEvent struct {
 	// Bid corresponds to the JSON schema field "bid".

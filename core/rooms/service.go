@@ -6,7 +6,6 @@ package rooms
 import (
 	"context"
 	"core/templates"
-	"crypto/ed25519"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
@@ -254,7 +253,7 @@ func (s *Service) Join(ctx context.Context, caller auth.Machine, key string, req
 		if row == nil {
 			row = &model.Members{RoomKey: key, MachineID: caller.ID}
 		}
-		row.IdentityKey = ed25519.PublicKey(caller.Key)
+		row.IdentityKey = caller.Key
 		named := row.UserName != nil && row.Alias != nil
 		if req.RepresentingUserName != nil {
 			row.UserName = req.RepresentingUserName

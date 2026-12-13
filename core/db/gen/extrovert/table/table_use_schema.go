@@ -12,6 +12,7 @@ package table
 func UseSchema(schema string) {
 	AuthNonces = AuthNonces.FromSchema(schema)
 	Events = Events.FromSchema(schema)
+	Identities = Identities.FromSchema(schema)
 	KxEpochs = KxEpochs.FromSchema(schema)
 	Members = Members.FromSchema(schema)
 	Rooms = Rooms.FromSchema(schema)

@@ -1,18 +1,17 @@
 package auth_test
 
 import (
-	"crypto/ed25519"
+	"bytes"
 	"crypto/rand"
 	"database/sql"
-	"encoding/base64"
 	nethttp "net/http"
 	"net/http/httptest"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"core/auth"
+	"core/auth/authtest"
 	"core/db"
 
 	"github.com/gin-gonic/gin"
@@ -25,12 +24,13 @@ const origin = "https://extroverted.airstate.dev"
 type harness struct {
 	now      time.Time
 	engine   *gin.Engine
-	key      ed25519.PrivateKey
+	id       *authtest.Identity
 	database *sql.DB
 }
 
 func (h *harness) mount(v *auth.Verifier) {
 	h.engine = gin.New()
+	h.engine.POST("/api/v1/identities", v.Register())
 	h.engine.POST("/api/v1/rooms", v.Middleware(), func(c *gin.Context) {
 		c.JSON(nethttp.StatusOK, gin.H{"ok": true, "machine": auth.From(c).ID})
 	})
@@ -40,18 +40,30 @@ func (h *harness) restart(t *testing.T) {
 	h.mount(auth.NewVerifier(origin, h.database, func() time.Time { return h.now }))
 }
 
+// newHarness returns a harness whose identity is already registered.
 func newHarness(t *testing.T) *harness {
+	h := unregistered(t)
+	require.Equal(t, nethttp.StatusOK, h.register(h.id, h.id.RegisterBody()).Code)
+	return h
+}
+
+func unregistered(t *testing.T) *harness {
 	gin.SetMode(gin.TestMode)
-	h := &harness{now: time.UnixMilli(1_800_000_000_000)}
-	_, key, err := ed25519.GenerateKey(rand.Reader)
-	require.NoError(t, err)
-	h.key = key
+	h := &harness{now: time.UnixMilli(1_800_000_000_000), id: authtest.New()}
 	database, err := db.Open(t.TempDir())
 	require.NoError(t, err)
 	t.Cleanup(func() { database.Close() })
 	h.database = database
 	h.restart(t)
 	return h
+}
+
+func (h *harness) register(signer *authtest.Identity, body []byte) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(nethttp.MethodPost, "/api/v1/identities", bytes.NewReader(body))
+	signer.SignRequest(req, origin, body, h.now, nil)
+	rec := httptest.NewRecorder()
+	h.engine.ServeHTTP(rec, req)
+	return rec
 }
 
 type opts struct {
@@ -76,15 +88,8 @@ func (h *harness) do(o opts) *httptest.ResponseRecorder {
 	if o.sent == "" {
 		o.sent = o.body
 	}
-	path := "/api/v1/rooms?x=1"
-	ts := uint64(o.ts.UnixMilli())
-	sig := ed25519.Sign(h.key, auth.SigningBytes(o.origin, "POST", path, ts, o.nonce, []byte(o.body)))
-	req := httptest.NewRequest(nethttp.MethodPost, path, strings.NewReader(o.sent))
-	b64 := base64.RawURLEncoding.EncodeToString
-	req.Header.Set(auth.HeaderIdentityKey, b64(h.key.Public().(ed25519.PublicKey)))
-	req.Header.Set(auth.HeaderTimestamp, strconv.FormatUint(ts, 10))
-	req.Header.Set(auth.HeaderNonce, b64(o.nonce))
-	req.Header.Set(auth.HeaderSignature, b64(sig))
+	req := httptest.NewRequest(nethttp.MethodPost, "/api/v1/rooms?x=1", strings.NewReader(o.sent))
+	h.id.SignRequest(req, o.origin, []byte(o.body), o.ts, o.nonce)
 	rec := httptest.NewRecorder()
 	h.engine.ServeHTTP(rec, req)
 	return rec
@@ -94,7 +99,42 @@ func TestValidRequestAuthenticatesAsDerivedMachine(t *testing.T) {
 	h := newHarness(t)
 	rec := h.do(opts{body: `{"a":1}`})
 	require.Equal(t, nethttp.StatusOK, rec.Code, rec.Body.String())
-	assert.Contains(t, rec.Body.String(), auth.MachineID(h.key.Public().(ed25519.PublicKey)))
+	assert.Contains(t, rec.Body.String(), h.id.ID)
+}
+
+func TestUnregisteredMachineIsAskedForItsKey(t *testing.T) {
+	h := unregistered(t)
+	rec := h.do(opts{})
+	assert.Equal(t, nethttp.StatusUnauthorized, rec.Code)
+	assert.JSONEq(t, `{"ok":false,"error":{"code":"unknown_identity"}}`, rec.Body.String())
+	require.Equal(t, nethttp.StatusOK, h.register(h.id, h.id.RegisterBody()).Code)
+	assert.Equal(t, nethttp.StatusOK, h.do(opts{}).Code)
+}
+
+func TestOnlyAKeysOwnerCanRegisterIt(t *testing.T) {
+	h := unregistered(t)
+	mallory := authtest.New()
+	// Mallory signs a registration of the victim's key: the id and signature can't both fit.
+	assert.NotEqual(t, nethttp.StatusOK, h.register(mallory, h.id.RegisterBody()).Code)
+	assert.Equal(t, nethttp.StatusUnauthorized, h.do(opts{}).Code, "the victim is still unregistered")
+}
+
+func TestPrunedIdentityReRegisters(t *testing.T) {
+	h := newHarness(t)
+	h.now = h.now.Add(31 * 24 * time.Hour)
+	h.restart(t)
+	require.NoError(t, auth.NewVerifier(origin, h.database, func() time.Time { return h.now }).PruneIdentities(t.Context()))
+	assert.Contains(t, h.do(opts{}).Body.String(), "unknown_identity")
+}
+
+func TestPreQuantumClientIsToldToUpdate(t *testing.T) {
+	h := newHarness(t)
+	req := httptest.NewRequest(nethttp.MethodPost, "/api/v1/rooms", nil)
+	req.Header.Set("X-Extrovert-Identity-Key", strings.Repeat("a", 43))
+	rec := httptest.NewRecorder()
+	h.engine.ServeHTTP(rec, req)
+	assert.Equal(t, nethttp.StatusUpgradeRequired, rec.Code)
+	assert.JSONEq(t, `{"ok":false,"error":{"code":"client_outdated"}}`, rec.Body.String())
 }
 
 func TestRejections(t *testing.T) {
