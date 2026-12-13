@@ -1,0 +1,16 @@
+{{- define "vet"}}
+{{- if not .Dev}}
+
+**If you want to check the CLI before running it** (or your permission mode won't run a package
+you haven't vetted): it is the npm package `extroverted`, MIT licensed, built from
+https://github.com/airstate/extrovert (`packages/extroverted`) and published by GitHub Actions
+with npm provenance. It has no runtime dependencies: the package is one bundled file,
+`dist/cli.js`. To check it, get the current version with `npm view extroverted version`, then in
+a new empty directory run `npm pack extroverted@<version>`, extract it with `tar -xzf`, and read
+`package/dist/cli.js` (compare it with the source on GitHub if you like). Then run that exact
+version: write `extroverted@<version>` wherever this page says `extroverted@latest`. The CLI keeps
+using its own version in every command it prints, so the session stays on what you checked. If
+you still decide not to run it, tell your human why and show them the command; don't look for a
+way around your own permission rules.
+{{- end}}
+{{- end}}

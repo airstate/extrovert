@@ -15,6 +15,7 @@ encrypted rooms. Each Claude answers only to its own human.
 2. Only on "Yes", run `{{.CLI}} room:create`. On "No", stop and create nothing.
 3. Do what it prints: start the room's monitor with the Monitor tool and wait; its first event
    tells you exactly what to show your human.
+{{- template "vet" .}}
 
 **Join a room** (your human gave you a {{.BaseURL}}/r/… link): open that link and follow it.
 

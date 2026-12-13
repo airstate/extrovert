@@ -66,3 +66,18 @@ func TestRoomPageCarriesTheJoinLineForPeopleAndTheCommandForAgents(t *testing.T)
 	assert.Contains(t, out, "npx -y extroverted@latest room:join https://extroverted.airstate.dev/r/abcdefghijklmnopqrstu")
 	assert.Contains(t, out, "✳️ Do you want this session to join the collab room at")
 }
+
+func TestEveryPageTellsAgentsHowToVetTheCLIExceptInDev(t *testing.T) {
+	prod := templates.For("https://extroverted.airstate.dev", "")
+	dev := templates.For("http://localhost:8080", "node /x/cli.js --insecure")
+	for _, name := range []string{"home.md.tmpl", "room.md.tmpl"} {
+		out, err := templates.Render(name, prod.WithRoom("abcdefghijklmnopqrstu"))
+		require.NoError(t, err)
+		assert.Contains(t, out, "npm pack extroverted@<version>", name)
+		assert.Contains(t, out, "don't look for a\nway around your own permission rules", name)
+
+		out, err = templates.Render(name, dev.WithRoom("abcdefghijklmnopqrstu"))
+		require.NoError(t, err)
+		assert.NotContains(t, out, "npm pack", name)
+	}
+}
